@@ -18,6 +18,12 @@ type ApplicationSummary = {
   is_closed: boolean;
 };
 
+const dashboardDate = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "full",
+  timeZone: "UTC",
+});
+const shortMonth = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+
 function toDateKey(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -44,11 +50,6 @@ export default function Home() {
     const lastDay = new Date(today);
     lastDay.setDate(today.getDate() + 7);
 
-    setDateRange({
-      start: toDateKey(today),
-      end: toDateKey(lastDay),
-    });
-
     let cancelled = false;
 
     async function loadApplications() {
@@ -61,7 +62,10 @@ export default function Home() {
 
         if (error) throw new Error(error.message);
 
-        if (!cancelled) setApplications(data ?? []);
+        if (!cancelled) {
+          setDateRange({ start: toDateKey(today), end: toDateKey(lastDay) });
+          setApplications(data ?? []);
+        }
       } catch (error) {
         if (!cancelled) {
           setLoadError(
@@ -126,11 +130,14 @@ export default function Home() {
     },
     {
       label: "Active conversations",
+      mobileLabel: "Active",
       value: screening + interview + offer,
       detail: `${screening} screening · ${interview} interview · ${offer} offer`,
+      mobileDetail: `${screening} · ${interview} · ${offer} offer`,
     },
     {
       label: "Interviews scheduled",
+      mobileLabel: "Interviews",
       value: "—",
       detail: "Interview dates not recorded yet",
     },
@@ -142,16 +149,27 @@ export default function Home() {
   ];
 
   return (
-    <main className="w-full min-w-0 flex-1 bg-stone-100 text-slate-900">
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-4xl font-semibold tracking-tight">Job Tracker</h1>
+    <main className="w-full min-w-0 flex-1 bg-[#f5f4f1] text-[#1b1e20] md:bg-stone-100 md:text-slate-900">
+      <div className="mx-auto max-w-7xl px-4 py-5 md:px-8 md:py-8">
+        <header className="flex items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[26px] font-bold leading-tight tracking-tight md:text-4xl md:font-semibold">Job Tracker</h1>
+            {dateRange && (
+              <time dateTime={dateRange.start} className="mt-0.5 block text-sm text-slate-600 md:hidden">
+                {dashboardDate.format(new Date(dateRange.start + "T00:00:00Z"))}
+              </time>
+            )}
+          </div>
 
           <Link
             href="/applications/new"
-            className="rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900"
+            aria-label="Add application"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#106d65] text-white hover:bg-teal-900 md:h-auto md:w-auto md:bg-teal-800 md:px-4 md:py-2.5 md:text-sm md:font-semibold"
           >
-            + Add application
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-5 md:hidden">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span className="hidden md:inline">+ Add application</span>
           </Link>
         </header>
 
@@ -163,79 +181,50 @@ export default function Home() {
           <p className="mt-6 text-sm text-slate-600">Loading overview…</p>
         ) : (
           <>
-            <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {summaryCards.map(({ label, value, detail }) => (
-                <div key={label} className="rounded-2xl border border-stone-200 bg-white p-5">
-                  <dt className="text-sm font-medium text-slate-600">{label}</dt>
-                  <dd className="mt-2 text-4xl font-semibold tracking-tight tabular-nums">
+            <dl className="mt-4 grid grid-cols-2 gap-3 md:mt-6 md:gap-4 lg:grid-cols-4">
+              {summaryCards.map(({ label, mobileLabel, value, detail, mobileDetail }) => (
+                <div key={label} className="min-w-0 rounded-2xl border border-[#dfddd7] bg-white p-3.5 md:border-stone-200 md:p-5">
+                  <dt className="text-sm font-medium text-slate-600">
+                    <span className="md:hidden">{mobileLabel ?? label}</span>
+                    <span className="hidden md:inline">{label}</span>
+                  </dt>
+                  <dd className="mt-0.5 text-[30px] font-semibold leading-tight tracking-tight tabular-nums md:mt-2 md:text-4xl">
                     {value}
-                    <span className="mt-2 block text-sm font-normal tracking-normal text-slate-600">
-                      {detail}
+                    <span className="mt-1 block text-xs font-normal tracking-normal text-slate-600 md:mt-2 md:text-sm">
+                      <span className="md:hidden">{mobileDetail ?? detail}</span>
+                      <span className="hidden md:inline">{detail}</span>
                     </span>
                   </dd>
                 </div>
               ))}
             </dl>
 
-            <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-              <section
-                aria-labelledby="pipeline-heading"
-                className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6"
-              >
-                <h2 id="pipeline-heading" className="text-lg font-semibold">
-                  Pipeline
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Where every application stands right now
-                </p>
-
-                <ul className="mt-5 space-y-3">
-                  {pipeline.map(({ status, label, color, count }) => (
-                    <li
-                      key={status}
-                      className="grid grid-cols-[5rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm"
-                    >
-                      <span>{label}</span>
-
-                      <div aria-hidden="true" className="h-3 rounded-full bg-stone-100">
-                        <div
-                          className={`h-full rounded-full ${color}`}
-                          style={{ width: `${(count / maxStageCount) * 100}%` }}
-                        />
-                      </div>
-
-                      <span className="text-right font-semibold tabular-nums">{count}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
+            <div className="mt-4 grid items-start gap-4 md:mt-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <section
                 aria-labelledby="coming-up-heading"
-                className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6"
+                className="min-w-0 rounded-2xl border border-[#dfddd7] bg-white p-4 md:border-stone-200 md:p-6 lg:col-start-2 lg:row-start-1"
               >
                 <h2 id="coming-up-heading" className="text-lg font-semibold">
                   Coming up
                 </h2>
-                <p className="mt-1 text-sm text-slate-600">Next 8 days</p>
+                <p className="mt-1 hidden text-sm text-slate-600 md:block">Next 8 days</p>
 
                 {comingUp.length === 0 ? (
                   <p className="mt-4 text-sm text-slate-600">
                     No next steps scheduled in this period.
                   </p>
                 ) : (
-                  <ul className="mt-4 space-y-4">
+                  <ul className="mt-4 space-y-3 md:space-y-4">
                     {comingUp.map((item) => (
                       <li key={item.id} className="flex items-start gap-3">
                         <time
                           dateTime={item.date}
-                          className="shrink-0 rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-800"
+                          className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-[#e0edeb] text-[#0c544e] md:h-auto md:w-auto md:flex-row md:gap-1 md:px-3 md:py-2"
                         >
-                          {new Intl.DateTimeFormat("en-MY", {
-                            day: "numeric",
-                            month: "short",
-                            timeZone: "UTC",
-                          }).format(new Date(item.date + "T00:00:00Z"))}
+                          <span className="text-base font-semibold leading-none md:text-sm">{Number(item.date.slice(8))}</span>
+                          <span className="mt-0.5 text-xs leading-none md:mt-0 md:text-sm md:font-semibold">
+                            {shortMonth.format(new Date(item.date + "T00:00:00Z"))}
+                          </span>
                         </time>
 
                         <div>
@@ -250,6 +239,38 @@ export default function Home() {
                     ))}
                   </ul>
                 )}
+              </section>
+
+              <section
+                aria-labelledby="pipeline-heading"
+                className="min-w-0 rounded-2xl border border-[#dfddd7] bg-white p-4 md:border-stone-200 md:p-6 lg:col-start-1 lg:row-start-1"
+              >
+                <h2 id="pipeline-heading" className="text-lg font-semibold">
+                  Pipeline
+                </h2>
+                <p className="mt-1 hidden text-sm text-slate-600 md:block">
+                  Where every application stands right now
+                </p>
+
+                <ul className="mt-5 space-y-3">
+                  {pipeline.map(({ status, label, color, count }) => (
+                    <li
+                      key={status}
+                      className="grid grid-cols-[minmax(0,5rem)_minmax(0,1fr)_2rem] items-center gap-2 text-sm md:gap-3"
+                    >
+                      <span className="[overflow-wrap:anywhere]">{label}</span>
+
+                      <div aria-hidden="true" className="h-3 rounded-full bg-stone-100">
+                        <div
+                          className={`h-full rounded-full ${color}`}
+                          style={{ width: `${(count / maxStageCount) * 100}%` }}
+                        />
+                      </div>
+
+                      <span className="text-right font-semibold tabular-nums">{count}</span>
+                    </li>
+                  ))}
+                </ul>
               </section>
             </div>
 
