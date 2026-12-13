@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
 
+import JobtrackBrand from "./jobtrack-brand";
 import { AppleIcon, EyeIcon, EyeOffIcon, GoogleIcon } from "./icons";
 
 type Mode = "login" | "register" | "forgot" | "reset";
@@ -125,9 +126,8 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
   return (
     <main data-auth-screen className="grid min-h-dvh flex-1 bg-[#f5f4f1] font-sans text-[#1b1e20] lg:grid-cols-[48fr_52fr]">
       <aside className="flex flex-col justify-between gap-16 bg-[#1b1d1e] px-6 py-5 text-white lg:p-12">
-        <div className="flex items-center gap-2.5 text-[22px] font-bold">
-          <span aria-hidden="true" className="grid size-[30px] place-items-center rounded-[9px] bg-[#61b4ac] text-[#1b1d1e]">✓</span>
-          Jobtrack
+        <div className="text-[22px]">
+          <JobtrackBrand />
         </div>
         <div className="hidden max-w-[460px] lg:block">
           <p className="text-[40px] font-bold leading-[1.1] tracking-tight">Every application, in one calm place.</p>
