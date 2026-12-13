@@ -192,7 +192,6 @@ function ApplicationDetails({ id }: { id: string }) {
       : salaryTo !== null ? `Up to RM ${salaryFormat.format(salaryTo)} per month` : "—";
   const hasNextStep = !application.is_closed && Boolean(application.next_step || application.follow_up_date);
   const screening = application.screening;
-  const screeningAvailable = Object.hasOwn(application, "screening");
   const activeScreening = !application.is_closed && application.status === "Saringan" && screening && !screening.completedAt;
   const screenings = screening ? [...(screening.previous ?? []), screening] : [];
   const timeline = [
@@ -255,7 +254,7 @@ function ApplicationDetails({ id }: { id: string }) {
           )}
           {nextStage && (
             <button type="button" disabled={isSaving} onClick={() => {
-              if (nextStage.value === "Saringan" && screeningAvailable) {
+              if (nextStage.value === "Saringan") {
                 setSaveError("");
                 setScreeningFormOpen(true);
                 return;
@@ -417,7 +416,7 @@ function ApplicationDetails({ id }: { id: string }) {
 
         <aside aria-label="Application activity" className="grid min-w-0 gap-4">
           <Card title="Next up">
-            {screeningAvailable && !application.is_closed && application.status === "Saringan" && !screening && (
+            {!application.is_closed && application.status === "Saringan" && !screening && (
               <button type="button" disabled={isSaving} className={outline}
                 onClick={() => { setSaveError(""); setScreeningFormOpen(true); }}>
                 Add screening details
@@ -455,7 +454,7 @@ function ApplicationDetails({ id }: { id: string }) {
                 )}
                 <p className="break-words text-sm font-semibold">{application.next_step || "Follow up"}</p>
               </div>
-            ) : !screening && !(screeningAvailable && !application.is_closed && application.status === "Saringan" && !screening) && (
+            ) : !screening && !(!application.is_closed && application.status === "Saringan" && !screening) && (
               <p className="text-sm text-slate-600">No next step scheduled.</p>
             )}
           </Card>
