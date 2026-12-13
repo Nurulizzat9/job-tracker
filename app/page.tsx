@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { screeningTime, type Screening } from "../lib/screening";
 import { usePipelineStages } from "./components/pipeline-stages";
 import { StageBadge } from "./components/stage-badge";
 import { useEffect, useState } from "react";
@@ -16,7 +17,11 @@ type ApplicationSummary = {
   location: string | null;
   applied_date: string | null;
   is_closed: boolean;
+  screening?: Screening | null;
 };
+
+const applicationColumns = "id, status, title, company, next_step, follow_up_date, location, applied_date, is_closed";
+const completedDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 const dashboardDate = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "full",
@@ -55,10 +60,14 @@ export default function Home() {
     async function loadApplications() {
       try {
         const supabase = createClient();
-        const { data, error } = await supabase
-          .from("applications")
-          .select("id, status, title, company, next_step, follow_up_date, location, applied_date, is_closed")
-          .order("created_at", { ascending: false });
+        const result = await supabase.from("applications")
+          .select(`${applicationColumns}, screening`)
+          .order("created_at", { ascending: false })
+          .overrideTypes<ApplicationSummary[], { merge: false }>();
+
+        const { data, error } = result.error?.code === "42703"
+          ? await supabase.from("applications").select(applicationColumns).order("created_at", { ascending: false })
+          : result;
 
         if (error) throw new Error(error.message);
 
@@ -97,17 +106,39 @@ export default function Home() {
     return matchesSearch && matchesView;
   });
 
-  const comingUp = records
-    .flatMap((record) => {
-      const date = record.follow_up_date;
+  const comingUp = records.flatMap((record) => {
+    if (record.is_closed || !dateRange) return [];
 
-      if (record.is_closed || !date || !dateRange || date < dateRange.start || date > dateRange.end) {
-        return [];
-      }
+    const items = [];
+    const date = record.follow_up_date;
+    if (date && date >= dateRange.start && date <= dateRange.end) {
+      items.push({
+        id: record.id, key: `${record.id}-next`, date,
+        name: record.next_step?.trim() || "Follow up",
+        detail: `${record.company} · ${record.title}`,
+      });
+    }
 
-      return [{ ...record, date }];
-    })
-    .sort((a, b) => a.date.localeCompare(b.date));
+    const screening = record.screening;
+    if (record.status === "Saringan" && screening && !screening.completedAt && screening.date <= dateRange.end) {
+      items.push({
+        id: record.id, key: `${record.id}-screening`, date: screening.date,
+        name: screening.kind,
+        detail: `${record.company} · ${screening.date < dateRange.start ? "Overdue · " : ""}${screeningTime(screening)}`,
+      });
+    }
+
+    return items;
+  }).sort((a, b) => a.date.localeCompare(b.date));
+
+  const completedScreenings = records.flatMap((record) => {
+    const screening = record.screening;
+    if (!screening) return [];
+
+    return [...(screening.previous ?? []), screening].flatMap((session, index) => session.completedAt ? [{
+      key: `${record.id}-${index}`, id: record.id, company: record.company, kind: session.kind, date: session.completedAt,
+    }] : []);
+  }).sort((a, b) => b.date.localeCompare(a.date));
 
   const barColors: Record<string, string> = {
     Disimpan: "bg-stone-400", Dipohon: "bg-teal-500", Saringan: "bg-teal-700",
@@ -207,7 +238,7 @@ export default function Home() {
                 <h2 id="coming-up-heading" className="text-lg font-semibold">
                   Coming up
                 </h2>
-                <p className="mt-1 hidden text-sm text-slate-600 md:block">Next 8 days</p>
+                <p className="mt-1 hidden text-sm text-slate-600 md:block">Next 8 days and overdue screenings</p>
 
                 {comingUp.length === 0 ? (
                   <p className="mt-4 text-sm text-slate-600">
@@ -216,7 +247,7 @@ export default function Home() {
                 ) : (
                   <ul className="mt-4 space-y-3 md:space-y-4">
                     {comingUp.map((item) => (
-                      <li key={item.id} className="flex items-start gap-3">
+                      <li key={item.key} className="flex items-start gap-3">
                         <time
                           dateTime={item.date}
                           className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-[#e0edeb] text-[#0c544e] md:h-auto md:w-auto md:flex-row md:gap-1 md:px-3 md:py-2"
@@ -228,16 +259,25 @@ export default function Home() {
                         </time>
 
                         <div>
-                          <p className="text-sm font-semibold">
-                            {item.next_step?.trim() || "Follow up"}
-                          </p>
-                          <p className="text-sm text-slate-600">
-                            {item.company} · {item.title}
-                          </p>
+                          <Link href={`/applications/${item.id}`} className="text-sm font-semibold hover:underline">{item.name}</Link>
+                          <p className="text-sm text-slate-600">{item.detail}</p>
                         </div>
                       </li>
                     ))}
                   </ul>
+                )}
+                {completedScreenings.length > 0 && (
+                  <details className="mt-4 border-t border-stone-200 pt-3">
+                    <summary className="cursor-pointer text-sm font-semibold">Completed ({completedScreenings.length})</summary>
+                    <ul className="mt-3 space-y-2.5">
+                      {completedScreenings.map((item) => (
+                        <li key={item.key} className="text-sm">
+                          <Link href={`/applications/${item.id}`} className="font-semibold hover:underline">{item.kind} · {item.company}</Link>
+                          <time dateTime={item.date} className="block text-slate-600">{completedDate.format(new Date(item.date))}</time>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 )}
               </section>
 

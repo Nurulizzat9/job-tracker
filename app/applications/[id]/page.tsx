@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import ScreeningForm from "../../components/screening-form";
+import { screeningTime, type Screening } from "../../../lib/screening";
 import { stageBadges, usePipelineStages } from "../../components/pipeline-stages";
 import ApplicationContacts from "../../components/application-contacts";
 import ApplicationDocuments from "../../components/application-documents";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "../../../lib/supabase/client";
-
-const columns = "title, company, location, work_type, job_url, employment_type, experience_level, salary_from, salary_to, requirements, description, status, is_closed, rejected_at, created_at, stage_reached_at, source, applied_date, next_step, follow_up_date, notes";
 
 const closedStage = { value: "Closed", label: "Closed", badge: "bg-stone-200 text-stone-800" };
 
@@ -34,6 +34,7 @@ type Application = {
   next_step: string | null;
   follow_up_date: string | null;
   notes: string | null;
+  screening?: Screening | null;
 };
 
 const outline = "inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-stone-50 disabled:opacity-60";
@@ -96,6 +97,7 @@ function ApplicationDetails({ id }: { id: string }) {
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [screeningFormOpen, setScreeningFormOpen] = useState(false);
   const [note, setNote] = useState("");
 
   useEffect(() => {
@@ -105,7 +107,7 @@ function ApplicationDetails({ id }: { id: string }) {
       try {
         const { data, error } = await createClient()
           .from("applications")
-          .select(columns)
+          .select("*")
           .eq("id", id)
           .maybeSingle();
 
@@ -124,6 +126,7 @@ function ApplicationDetails({ id }: { id: string }) {
     status?: string;
     isClosed?: boolean;
     notes?: string | null;
+    screening?: Screening | null;
   }) {
     if (isSaving) return false;
     setIsSaving(true);
@@ -133,9 +136,11 @@ function ApplicationDetails({ id }: { id: string }) {
       let query = createClient().from("applications").update(changes).eq("id", id);
       if (expected?.status) query = query.eq("status", expected.status);
       if (expected?.isClosed !== undefined) query = query.eq("is_closed", expected.isClosed);
+      if (expected?.screening === null) query = query.is("screening", null);
+      else if (expected?.screening) query = query.eq("screening", JSON.stringify(expected.screening));
       if (expected?.notes === null) query = query.is("notes", null);
       else if (expected?.notes !== undefined) query = query.eq("notes", expected.notes);
-      const { data, error } = await query.select(columns).maybeSingle();
+      const { data, error } = await query.select("*").maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) throw new Error("This application changed or is unavailable. Refresh the page and try again.");
       setApplication(data);
@@ -186,10 +191,24 @@ function ApplicationDetails({ id }: { id: string }) {
       ? `From RM ${salaryFormat.format(salaryFrom)} per month`
       : salaryTo !== null ? `Up to RM ${salaryFormat.format(salaryTo)} per month` : "—";
   const hasNextStep = !application.is_closed && Boolean(application.next_step || application.follow_up_date);
+  const screening = application.screening;
+  const screeningAvailable = Object.hasOwn(application, "screening");
+  const activeScreening = !application.is_closed && application.status === "Saringan" && screening && !screening.completedAt;
+  const screenings = screening ? [...(screening.previous ?? []), screening] : [];
   const timeline = [
-    ...(application.applied_date ? [{ kind: "applied", label: "Application sent", date: application.applied_date }] : []),
-    ...(isRejected ? [{ kind: "rejected", label: "Rejected", date: application.rejected_at }] : []),
-    ...(hasNextStep ? [{ kind: "next", label: application.next_step || "Follow up", date: application.follow_up_date }] : []),
+    ...(application.applied_date ? [{ key: "applied", kind: "applied", label: "Application sent", date: application.applied_date }] : []),
+    ...screenings.flatMap((session, index) => [
+      {
+        key: `screening-${index}`, kind: "screening",
+        label: `${session.kind} · ${screeningTime(session)}`, date: session.date,
+      },
+      ...(session.completedAt ? [{
+        key: `screening-completed-${index}`, kind: "screening-completed",
+        label: `${session.kind} completed`, date: session.completedAt,
+      }] : []),
+    ]),
+    ...(isRejected ? [{ key: "rejected", kind: "rejected", label: "Rejected", date: application.rejected_at }] : []),
+    ...(hasNextStep ? [{ key: "next", kind: "next", label: application.next_step || "Follow up", date: application.follow_up_date }] : []),
   ];
 
   return (
@@ -236,6 +255,11 @@ function ApplicationDetails({ id }: { id: string }) {
           )}
           {nextStage && (
             <button type="button" disabled={isSaving} onClick={() => {
+              if (nextStage.value === "Saringan" && screeningAvailable) {
+                setSaveError("");
+                setScreeningFormOpen(true);
+                return;
+              }
               if (!window.confirm(`Move this application to ${nextStage.label}?`)) return;
 
               void save({ status: nextStage.value }, { status: application.status, isClosed: false });
@@ -245,6 +269,24 @@ function ApplicationDetails({ id }: { id: string }) {
           )}
         </div>
       </header>
+
+      {screeningFormOpen && (
+        <ScreeningForm
+          screening={screening?.completedAt && application.status !== "Saringan" ? null : screening}
+          busy={isSaving}
+          moving={application.status !== "Saringan"}
+          onCancel={() => { setScreeningFormOpen(false); setSaveError(""); }}
+          onSave={async (details) => {
+            if (screening?.completedAt && application.status !== "Saringan") {
+              const { previous = [], ...completed } = screening;
+              details = { ...details, previous: [...previous, completed] };
+            }
+            if (await save({ status: "Saringan", screening: details }, {
+              status: application.status, isClosed: false, screening,
+            })) setScreeningFormOpen(false);
+          }}
+        />
+      )}
 
       {isRejected && (
         <form
@@ -375,6 +417,35 @@ function ApplicationDetails({ id }: { id: string }) {
 
         <aside aria-label="Application activity" className="grid min-w-0 gap-4">
           <Card title="Next up">
+            {screeningAvailable && !application.is_closed && application.status === "Saringan" && !screening && (
+              <button type="button" disabled={isSaving} className={outline}
+                onClick={() => { setSaveError(""); setScreeningFormOpen(true); }}>
+                Add screening details
+              </button>
+            )}
+            {screening && (
+              <div className="mb-4 space-y-2 text-sm">
+                <p className="font-semibold">{screening.kind}</p>
+                <p className="text-slate-600">{formatDate(screening.date)} · {screeningTime(screening)}</p>
+                {screening.notes && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{screening.notes}</p>}
+                {safeJobLink(screening.url) && (
+                  <a href={screening.url ?? undefined} target="_blank" rel="noopener noreferrer" className="block font-medium text-teal-800 underline">Open screening link</a>
+                )}
+                {screening.completedAt && <p className="font-medium text-teal-800">Completed {eventDateFormat.format(new Date(screening.completedAt))}</p>}
+                {activeScreening && <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={isSaving} className={outline}
+                    onClick={() => { setSaveError(""); setScreeningFormOpen(true); }}>
+                    Edit screening
+                  </button>
+                  <button type="button" disabled={isSaving} className={primary} onClick={() => {
+                    if (!window.confirm("Mark this screening as completed?")) return;
+                    void save({ screening: { ...screening, completedAt: new Date().toISOString() } }, {
+                      status: application.status, isClosed: false, screening,
+                    });
+                  }}>Mark completed</button>
+                </div>}
+              </div>
+            )}
             {hasNextStep ? (
               <div className="flex flex-wrap items-center gap-3">
                 {application.follow_up_date && (
@@ -384,24 +455,26 @@ function ApplicationDetails({ id }: { id: string }) {
                 )}
                 <p className="break-words text-sm font-semibold">{application.next_step || "Follow up"}</p>
               </div>
-            ) : <p className="text-sm text-slate-600">No next step scheduled.</p>}
+            ) : !screening && !(screeningAvailable && !application.is_closed && application.status === "Saringan" && !screening) && (
+              <p className="text-sm text-slate-600">No next step scheduled.</p>
+            )}
           </Card>
 
           <Card title="Timeline">
             {timeline.length ? (
               <ol className="pl-6">
                 {timeline.map((event, index) => (
-                  <li key={event.kind} className="relative pb-4 text-sm last:pb-0">
+                  <li key={event.key} className="relative pb-4 text-sm last:pb-0">
                     {index < timeline.length - 1 && (
                       <span aria-hidden="true" className="absolute -left-[18px] top-[11px] h-full w-px -translate-x-1/2 bg-stone-200" />
                     )}
                     <span aria-hidden="true" className={`absolute -left-[18px] top-1.5 z-10 size-2.5 -translate-x-1/2 rounded-full ${
-                      event.kind === "rejected" ? "bg-red-700" : event.kind === "next" ? "border-2 border-amber-700 bg-white" : "bg-teal-700"
+                      event.kind === "rejected" ? "bg-red-700" : (event.kind === "next" || event.kind === "screening") ? "border-2 border-amber-700 bg-white" : "bg-teal-700"
                     }`} />
                     <p className="break-words font-medium">{event.label}</p>
                     {event.date ? (
                       <time dateTime={event.date} className="text-slate-600">
-                        {event.kind === "rejected" ? eventDateFormat.format(new Date(event.date)) : formatDate(event.date)}
+                        {(event.kind === "rejected" || event.kind === "screening-completed") ? eventDateFormat.format(new Date(event.date)) : formatDate(event.date)}
                       </time>
                     ) : event.kind === "rejected" && <p className="text-slate-600">Date not recorded</p>}
                   </li>
