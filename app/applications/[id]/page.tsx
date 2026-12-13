@@ -219,17 +219,26 @@ function ApplicationDetails({ id }: { id: string }) {
             <button
               type="button"
               disabled={isSaving}
-              onClick={() => void save({ is_closed: !application.is_closed }, {
-                status: application.status,
-                isClosed: application.is_closed,
-              })}
+              onClick={() => {
+                const action = application.is_closed ? "Reopen" : "Close";
+                if (!window.confirm(`${action} this application?`)) return;
+
+                void save({ is_closed: !application.is_closed }, {
+                  status: application.status,
+                  isClosed: application.is_closed,
+                });
+              }}
               className={outline}
             >
               {application.is_closed ? "Reopen" : "Close"}
             </button>
           )}
           {nextStage && (
-            <button type="button" disabled={isSaving} onClick={() => void save({ status: nextStage.value }, { status: application.status, isClosed: false })} className={primary}>
+            <button type="button" disabled={isSaving} onClick={() => {
+              if (!window.confirm(`Move this application to ${nextStage.label}?`)) return;
+
+              void save({ status: nextStage.value }, { status: application.status, isClosed: false });
+            }} className={primary}>
               Move to {nextStage.label}
             </button>
           )}
@@ -243,7 +252,8 @@ function ApplicationDetails({ id }: { id: string }) {
             event.preventDefault();
             const value = new FormData(event.currentTarget).get("status");
             const stage = stages.find((option) => option.value === value);
-            if (!stage) return;
+            if (!stage || !window.confirm(`Reopen this application as ${stage.label}?`)) return;
+
             void save({ status: stage.value, is_closed: false }, {
               status: application.status,
               isClosed: true,

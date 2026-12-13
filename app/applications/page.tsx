@@ -113,7 +113,7 @@ export default function ApplicationsPage() {
     );
 
     async function rejectApplication(id: string) {
-        if (isUpdating) return;
+        if (isUpdating || !window.confirm("Mark this application as rejected and close it?")) return;
         setIsUpdating(true);
         setUpdateError(null);
 

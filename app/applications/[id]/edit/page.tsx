@@ -88,6 +88,11 @@ function EditApplication({ id }: { id: string }) {
     }
 
     const status = read("status") || record.status;
+    if (status !== record.status) {
+      const label = stages.find((stage) => stage.value === status)?.label ?? status;
+      if (!window.confirm(`Save changes and move this application to ${label}?`)) return;
+    }
+
     const application = {
       title,
       company,
