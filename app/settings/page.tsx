@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { readApplicationSources, sourceCountLimit, sourceNameLimit, useApplicationSources } from "../components/application-sources";
 import { PencilIcon, TrashIcon } from "../components/icons";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { readPipelineStages, stageBadges, usePipelineStages, type PipelineStage } from "../components/pipeline-stages";
@@ -52,6 +53,11 @@ function csvCell(value: unknown) {
 
 export default function SettingsPage() {
   const stages = usePipelineStages();
+  const sources = useApplicationSources();
+  const [sourceDraft, setSourceDraft] = useState<string[] | null>(null);
+  const [editingSource, setEditingSource] = useState<number | null>(null);
+  const editableSources = sourceDraft ?? sources ?? [];
+
   const [stageDraft, setStageDraft] = useState<PipelineStage[] | null>(null);
   const [renaming, setRenaming] = useState("");
   const [draggingStage, setDraggingStage] = useState<string | null>(null);
@@ -117,6 +123,44 @@ export default function SettingsPage() {
       setFeedback({ section, text: "Changes saved." });
     } catch (error) {
       setFeedback({ section, text: error instanceof Error ? error.message : "Could not save settings.", error: true });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function saveSources(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ready || busy || !sources || !sourceDraft) return;
+
+    const names = sourceDraft.map((name) => name.trim());
+    if (names.some((name) => !name || name.length > sourceNameLimit)) {
+      setFeedback({ section: "sources", text: "Enter a name for each source.", error: true });
+      return;
+    }
+
+    if (new Set(names.map((name) => name.toLowerCase())).size !== names.length) {
+      setFeedback({ section: "sources", text: "Use a different name for each source.", error: true });
+      return;
+    }
+
+    setBusy("sources");
+    setFeedback(null);
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: readError } = await supabase.auth.getUser();
+      if (readError || !user) throw new Error("Log in again to save your sources.");
+      const stored = readApplicationSources(user.user_metadata.application_sources);
+      if (JSON.stringify(stored) !== JSON.stringify(sources)) {
+        throw new Error("Your sources changed in another session. Reload Settings and try again.");
+      }
+
+      const { error } = await supabase.auth.updateUser({ data: { application_sources: names } });
+      if (error) throw new Error(error.message);
+      setSourceDraft(null);
+      setEditingSource(null);
+      setFeedback({ section: "sources", text: "Sources saved." });
+    } catch (error) {
+      setFeedback({ section: "sources", text: error instanceof Error ? error.message : "Could not save sources.", error: true });
     } finally {
       setBusy("");
     }
@@ -340,6 +384,54 @@ export default function SettingsPage() {
                 </div>
               </fieldset>
               {message("stages")}
+            </form>
+          </Panel>
+
+          <Panel title="Sources" description="Manage the choices in the Source field. Existing applications keep their saved source.">
+            <form onSubmit={(event) => void saveSources(event)}>
+              <fieldset disabled={!ready || !sources || !!busy} className="min-w-0">
+                {sources && !editableSources.length && <p className="text-sm text-slate-600">No sources added.</p>}
+                <ul className="divide-y divide-stone-200">
+                  {editableSources.map((name, index) => (
+                    <li key={index} className="flex items-center gap-2 py-2">
+                      {editingSource === index ? (
+                        <input aria-label="Source name" autoFocus value={name} maxLength={sourceNameLimit}
+                          onChange={(event) => setSourceDraft(editableSources.map((item, position) => position === index ? event.target.value : item))}
+                          className="min-h-10 min-w-0 flex-1 rounded-lg border border-stone-300 px-3 text-sm" />
+                      ) : (
+                        <span className="min-w-0 flex-1 text-sm font-medium [overflow-wrap:anywhere]">{name || "New source"}</span>
+                      )}
+                      <button type="button" aria-label={editingSource === index ? "Finish renaming" : `Rename ${name || "source"}`}
+                        title={editingSource === index ? "Finish renaming" : "Rename source"} aria-pressed={editingSource === index}
+                        onClick={() => setEditingSource(editingSource === index ? null : index)}
+                        className="grid size-10 shrink-0 place-items-center rounded-lg border border-stone-300 text-slate-700 hover:bg-teal-50 aria-pressed:bg-teal-50">
+                        <PencilIcon />
+                      </button>
+                      <button type="button" aria-label={`Remove ${name || "source"}`} title="Remove source"
+                        onClick={() => {
+                          setSourceDraft(editableSources.filter((_, position) => position !== index));
+                          setEditingSource(null);
+                        }}
+                        className="grid size-10 shrink-0 place-items-center rounded-lg border border-stone-300 text-red-700 hover:bg-red-50">
+                        <TrashIcon />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className={secondary} disabled={editableSources.length >= sourceCountLimit} onClick={() => {
+                    setSourceDraft([...editableSources, ""]);
+                    setEditingSource(editableSources.length);
+                  }}>+ Add source</button>
+                  {sourceDraft && <button type="submit" className={primary}>{busy === "sources" ? "Saving…" : "Save sources"}</button>}
+                  {sourceDraft && <button type="button" className={secondary} onClick={() => {
+                    setSourceDraft(null);
+                    setEditingSource(null);
+                    setFeedback(null);
+                  }}>Cancel</button>}
+                </div>
+              </fieldset>
+              {message("sources")}
             </form>
           </Panel>
 

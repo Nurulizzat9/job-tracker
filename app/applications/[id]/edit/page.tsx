@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { defaultSources, useApplicationSources } from "../../../components/application-sources";
 import { usePipelineStages } from "../../../components/pipeline-stages";
 import ApplicationDocuments from "../../../components/application-documents";
 import { Field, FormSection, inputClass, Options } from "../../../components/application-form";
@@ -30,6 +31,7 @@ function EditApplicationRoute() {
 }
 
 function EditApplication({ id }: { id: string }) {
+  const sources = useApplicationSources() ?? defaultSources;
   const stages = usePipelineStages();
   const router = useRouter();
   const [error, setError] = useState("");
@@ -225,7 +227,7 @@ function EditApplication({ id }: { id: string }) {
               </select>
             </Field>
             <Field label="Source">
-              <Options name="source" value={value("source")} options={["LinkedIn", "JobStreet", "Hiredly", "Company site", "Referral", "Other"]} />
+              <Options name="source" value={value("source")} options={sources} />
             </Field>
             <Field label="Date applied">
               <input name="appliedDate" defaultValue={value("applied_date")} type="date" className={inputClass} />

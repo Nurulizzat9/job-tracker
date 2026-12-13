@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { defaultSources, useApplicationSources } from "../../components/application-sources";
 import { usePipelineStages } from "../../components/pipeline-stages";
 import { Field, FormSection, inputClass, Options } from "../../components/application-form";
 import { useRouter } from "next/navigation";
@@ -11,6 +12,7 @@ type Attachment = { id: string; name: string; category: string };
 type ContactOption = { id: string; full_name: string; company: string };
 
 export default function AddApplicationPage() {
+  const sources = useApplicationSources() ?? defaultSources;
   const stages = usePipelineStages();
   const defaultStage = stages.find((stage) => stage.value === "Disimpan")?.value
     ?? stages.find((stage) => stage.value !== "Ditolak")?.value
@@ -234,7 +236,7 @@ export default function AddApplicationPage() {
               </select>
             </Field>
             <Field label="Source">
-              <Options name="source" options={["LinkedIn", "JobStreet", "Hiredly", "Company site", "Referral", "Other"]} />
+              <Options name="source" options={sources} />
             </Field>
             <Field label="Date applied">
               <input name="appliedDate" type="date" className={inputClass} />
