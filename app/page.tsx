@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ApplicationsSentChart from "./components/applications-sent-chart";
 import { isScreeningStage, screeningTime, type Screening } from "../lib/screening";
 import { usePipelineStages } from "./components/pipeline-stages";
 import { StageBadge } from "./components/stage-badge";
@@ -19,6 +20,9 @@ type ApplicationSummary = {
   is_closed: boolean;
   screening?: Screening | null;
 };
+
+const applicationsPerPage = 5;
+const pagingButton = "min-h-10 rounded-lg border border-stone-300 px-3 text-sm font-medium hover:bg-stone-50 disabled:opacity-40";
 
 const applicationColumns = "id, status, title, company, next_step, follow_up_date, location, applied_date, is_closed";
 const completedDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -47,6 +51,7 @@ export default function Home() {
     start: string;
     end: string;
   } | null>(null);
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"All" | "Active" | "Closed">("All");
 
@@ -106,6 +111,11 @@ export default function Home() {
     return matchesSearch && matchesView;
   });
 
+  const lastPage = Math.max(1, Math.ceil(visibleApplications.length / applicationsPerPage));
+  const currentPage = Math.min(page, lastPage);
+  const rowStart = (currentPage - 1) * applicationsPerPage;
+  const pageApplications = visibleApplications.slice(rowStart, rowStart + applicationsPerPage);
+
   const comingUp = records.flatMap((record) => {
     if (record.is_closed || !dateRange) return [];
 
@@ -153,6 +163,18 @@ export default function Home() {
   const counts = Object.fromEntries(pipeline.map(({ status, count }) => [status, count]));
   const { Disimpan: saved = 0, Dipohon: applied = 0, Saringan: screening = 0, Temuduga: interview = 0, Tawaran: offer = 0, Ditolak: rejected = 0 } = counts;
   const customSent = records.filter((record) => record.status.startsWith("custom_") && record.applied_date).length;
+  const stageByValue = new Map(stages.map((stage) => [stage.value, stage]));
+  const active = { screening: 0, interview: 0, offer: 0 };
+  for (const record of records) {
+    if (record.is_closed || record.status === "Ditolak") continue;
+    const stage = stageByValue.get(record.status);
+    const label = stage?.label.trim().toLowerCase();
+
+    if (record.status === "Saringan" || isScreeningStage(stage) || record.screening?.stage === record.status) active.screening++;
+    else if (record.status === "Temuduga" || label === "interview") active.interview++;
+    else if (record.status === "Tawaran" || label === "offer") active.offer++;
+  }
+  const sentDates = records.flatMap((record) => record.applied_date ? [record.applied_date] : []);
   const maxStageCount = Math.max(1, ...pipeline.map((stage) => stage.count));
 
   const summaryCards = [
@@ -164,9 +186,9 @@ export default function Home() {
     {
       label: "Active conversations",
       mobileLabel: "Active",
-      value: screening + interview + offer,
-      detail: `${screening} screening · ${interview} interview · ${offer} offer`,
-      mobileDetail: `${screening} · ${interview} · ${offer} offer`,
+      value: active.screening + active.interview + active.offer,
+      detail: `${active.screening} screening · ${active.interview} interview · ${active.offer} offer`,
+      mobileDetail: `${active.screening} screening · ${active.interview} interview · ${active.offer} offer`,
     },
     {
       label: "Interviews scheduled",
@@ -316,6 +338,8 @@ export default function Home() {
               </section>
             </div>
 
+            {dateRange && <ApplicationsSentChart today={dateRange.start} dates={sentDates} />}
+
             <section
               aria-labelledby="overview-applications"
               className="mt-6 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6"
@@ -334,7 +358,7 @@ export default function Home() {
                     type="search"
                     placeholder="Search company or role"
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                     className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm sm:w-60"
                   />
 
@@ -344,7 +368,7 @@ export default function Home() {
                         key={option}
                         type="button"
                         aria-pressed={view === option}
-                        onClick={() => setView(option)}
+                        onClick={() => { setView(option); setPage(1); }}
                         className={`rounded-xl border px-3 py-2 text-sm font-medium ${
                           view === option
                             ? "border-slate-900 bg-slate-900 text-white"
@@ -361,6 +385,7 @@ export default function Home() {
               {visibleApplications.length === 0 ? (
                 <p className="mt-4 text-sm text-slate-600">No matching applications.</p>
               ) : (
+                <>
                 <div className="mt-4 overflow-x-auto rounded-xl border border-stone-200">
                   <table className="w-full min-w-[640px] text-left text-sm">
                     <caption className="sr-only">Applications overview</caption>
@@ -375,7 +400,7 @@ export default function Home() {
                     </thead>
 
                     <tbody className="divide-y divide-stone-200">
-                      {visibleApplications.map((record) => (
+                      {pageApplications.map((record) => (
                         <tr key={record.id}>
                           <th scope="row" className="px-4 py-3 font-semibold">
                             {record.title}
@@ -401,6 +426,17 @@ export default function Home() {
                     </tbody>
                   </table>
                 </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <p aria-live="polite" className="text-sm text-slate-600">
+                    Showing {rowStart + 1}–{rowStart + pageApplications.length} of {visibleApplications.length}
+                  </p>
+                  <nav aria-label="Applications pages" className="flex items-center gap-2">
+                    <button type="button" disabled={currentPage === 1} className={pagingButton} onClick={() => setPage(currentPage - 1)}>Previous</button>
+                    <span className="text-sm tabular-nums text-slate-600">{currentPage} / {lastPage}</span>
+                    <button type="button" disabled={currentPage === lastPage} className={pagingButton} onClick={() => setPage(currentPage + 1)}>Next</button>
+                  </nav>
+                </div>
+                </>
               )}
             </section>
           </>
