@@ -4,8 +4,11 @@ import Link from "next/link";
 import { usePipelineStages } from "../../components/pipeline-stages";
 import { Field, FormSection, inputClass, Options } from "../../components/application-form";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "../../../lib/supabase/client";
+
+type Attachment = { id: string; name: string; category: string };
+type ContactOption = { id: string; full_name: string; company: string };
 
 export default function AddApplicationPage() {
   const stages = usePipelineStages();
@@ -15,10 +18,51 @@ export default function AddApplicationPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [attachments, setAttachments] = useState<Attachment[] | null>(null);
+  const [contacts, setContacts] = useState<ContactOption[] | null>(null);
+  const [attachmentError, setAttachmentError] = useState(false);
+  const [contactError, setContactError] = useState(false);
+  const [contactChoice, setContactChoice] = useState("");
+  const [savedApplicationId, setSavedApplicationId] = useState("");
+  const applicationId = useRef<string | null>(null);
+  const newContactId = useRef<string | null>(null);
+  const retrySave = useRef<(() => Promise<void>) | null>(null);
+  const saving = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadOptions() {
+      try {
+        const supabase = createClient();
+        const [documents, people] = await Promise.allSettled([
+          supabase.from("documents").select("id,name,category").in("category", ["Resume", "Cover letter"]).order("name").abortSignal(controller.signal),
+          supabase.from("contacts").select("id,full_name,company").is("application_id", null).order("full_name").abortSignal(controller.signal),
+        ]);
+        if (controller.signal.aborted) return;
+        if (documents.status === "fulfilled" && !documents.value.error) setAttachments(documents.value.data ?? []);
+        else setAttachmentError(true);
+        if (people.status === "fulfilled" && !people.value.error) setContacts(people.value.data ?? []);
+        else setContactError(true);
+      } catch {
+        if (controller.signal.aborted) return;
+        setAttachmentError(true);
+        setContactError(true);
+      }
+    }
+
+    void loadOptions();
+    return () => controller.abort();
+  }, []);
+
 
   async function saveApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSaving) return;
+    if (saving.current) return;
+    if (retrySave.current) {
+      await runSave(retrySave.current);
+      return;
+    }
 
     setError("");
 
@@ -61,23 +105,72 @@ export default function AddApplicationPage() {
       notes: read("notes") || null,
     };
 
-    setIsSaving(true);
+    const documentIds = fields.getAll("attachmentId").map(String);
+    const contactName = read("contactName");
+    if (contactChoice === "new" && !contactName) {
+      setError("Enter the new contact’s full name.");
+      return;
+    }
 
-    try {
+    const newContact = contactChoice === "new" ? {
+      full_name: contactName,
+      company: read("contactCompany") || company,
+      relationship: read("contactRelationship") || null,
+      job_title: read("contactJobTitle") || null,
+      email: read("contactEmail") || null,
+      phone: read("contactPhone") || null,
+    } : null;
+
+    await runSave(async () => {
       const supabase = createClient();
-      const { error: insertError } = await supabase
-        .from("applications")
-        .insert(application);
-
-      if (insertError) {
-        setError(`Could not save the application. ${insertError.message}`);
-        return;
+      const id = applicationId.current ??= crypto.randomUUID();
+      if (!savedApplicationId) {
+        const { error: insertError } = await supabase.from("applications")
+          .upsert({ ...application, id }, { onConflict: "id", ignoreDuplicates: true });
+        if (insertError) throw new Error(`Could not save the application. ${insertError.message}`);
+        setSavedApplicationId(id);
       }
 
+      // Preserve the submitted selection if saving related records needs a retry.
+      retrySave.current = async () => {
+        if (documentIds.length) {
+          const { error: linkError } = await supabase.from("application_documents")
+            .upsert(documentIds.map((documentId) => ({ application_id: id, document_id: documentId })), {
+              onConflict: "application_id,document_id",
+              ignoreDuplicates: true,
+            });
+          if (linkError) throw new Error(`Could not link the attachments. ${linkError.message}`);
+        }
+
+        if (newContact) {
+          const contactId = newContactId.current ??= crypto.randomUUID();
+          const { error: insertContactError } = await supabase.from("contacts")
+            .upsert({ ...newContact, id: contactId, application_id: id }, { onConflict: "id", ignoreDuplicates: true });
+          if (insertContactError) throw new Error(`Could not create the contact. ${insertContactError.message}`);
+        } else if (contactChoice) {
+          const { data, error: linkContactError } = await supabase.from("contacts")
+            .update({ application_id: id }).eq("id", contactChoice)
+            .or(`application_id.is.null,application_id.eq.${id}`).select("id").maybeSingle();
+          if (linkContactError) throw new Error(`Could not link the contact. ${linkContactError.message}`);
+          if (!data) throw new Error("This contact is no longer available to link. Its existing application link was kept.");
+        }
+      };
+
+      await retrySave.current();
+    });
+  }
+
+  async function runSave(save: () => Promise<void>) {
+    saving.current = true;
+    setIsSaving(true);
+    setError("");
+    try {
+      await save();
       router.push("/applications");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not save the application.");
     } finally {
+      saving.current = false;
       setIsSaving(false);
     }
   }
@@ -94,6 +187,7 @@ export default function AddApplicationPage() {
         <p className="mt-2 text-sm text-slate-600">Only the job title and company are required.</p>
 
         <form onSubmit={saveApplication} className="mt-6 space-y-5">
+          <fieldset disabled={isSaving || Boolean(savedApplicationId)} className="min-w-0 space-y-5">
           <FormSection title="The job" description="What you are applying for.">
             <Field label="Job title (required)">
               <input name="title" placeholder="e.g. Data Analyst" required className={inputClass} />
@@ -153,12 +247,87 @@ export default function AddApplicationPage() {
             </Field>
           </FormSection>
 
+          <FormSection title="Attachments" description="Select resumes and cover letters from Documents. You can attach more than one.">
+            {attachmentError ? (
+              <p role="status" className="text-sm text-slate-600 sm:col-span-2">Could not load documents. You can still save and attach them from Application Details.</p>
+            ) : !attachments ? (
+              <p role="status" className="text-sm text-slate-600 sm:col-span-2">Loading documents…</p>
+            ) : !attachments.length ? (
+              <p className="text-sm text-slate-600 sm:col-span-2">No resumes or cover letters in Documents yet.</p>
+            ) : (
+              <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+                {["Resume", "Cover letter"].map((category) => {
+                  const options = attachments.filter((attachment) => attachment.category === category);
+                  return (
+                    <fieldset key={category} className="min-w-0">
+                      <legend className="mb-2 text-sm font-medium">{category === "Resume" ? "Resumes" : "Cover letters"}</legend>
+                      {options.length ? (
+                        <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-stone-200 p-2">
+                          {options.map(({ id, name }) => (
+                            <label key={id} className="flex min-h-10 items-center gap-3 rounded-lg px-2 text-sm hover:bg-stone-50">
+                              <input type="checkbox" name="attachmentId" value={id} className="size-4 shrink-0 accent-teal-800" />
+                              <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
+                            </label>
+                          ))}
+                        </div>
+                      ) : <p className="text-sm text-slate-600">No files in this category.</p>}
+                    </fieldset>
+                  );
+                })}
+              </div>
+            )}
+          </FormSection>
+
+          <FormSection title="Contact" description="Link an available contact or create a new one here.">
+            <Field label="Contact person" wide>
+              <select value={contactChoice} onChange={(event) => setContactChoice(event.target.value)} className={inputClass}>
+                <option value="">No contact</option>
+                <option value="new">Add a new contact</option>
+                {contacts?.map((contact) => (
+                  <option key={contact.id} value={contact.id}>{contact.full_name} · {contact.company}</option>
+                ))}
+              </select>
+            </Field>
+            {contactError && <p role="status" className="text-sm text-slate-600 sm:col-span-2">Could not load existing contacts. You can still add a new one.</p>}
+            {!contactError && !contacts && <p role="status" className="text-sm text-slate-600 sm:col-span-2">Loading existing contacts…</p>}
+            {contacts && <p className="text-sm text-slate-600 sm:col-span-2">Contacts already linked to an application keep their existing link.</p>}
+            {contactChoice === "new" && (
+              <>
+                <Field label="Full name (required)">
+                  <input name="contactName" placeholder="e.g. Daniel Lim" required className={inputClass} />
+                </Field>
+                <Field label="Company">
+                  <input name="contactCompany" placeholder="Defaults to the application company" className={inputClass} />
+                </Field>
+                <Field label="Relationship">
+                  <Options name="contactRelationship" options={["Recruiter", "Hiring manager", "Referral", "HR", "Other"]} />
+                </Field>
+                <Field label="Their job title">
+                  <input name="contactJobTitle" className={inputClass} />
+                </Field>
+                <Field label="Email">
+                  <input name="contactEmail" type="email" className={inputClass} />
+                </Field>
+                <Field label="Phone">
+                  <input name="contactPhone" type="tel" className={inputClass} />
+                </Field>
+              </>
+            )}
+          </FormSection>
+
           <FormSection title="Notes" description="Anything worth remembering.">
             <Field label="Notes" wide>
               <textarea name="notes" rows={4} placeholder="Why this role, who referred you, or questions to ask" className={inputClass} />
             </Field>
           </FormSection>
 
+          </fieldset>
+
+          {savedApplicationId && error && (
+            <p className="text-sm text-slate-700">The application was saved. Retry to finish linking or{" "}
+              <Link href={`/applications/${savedApplicationId}`} className="font-medium text-teal-800 underline">open the saved application</Link>.
+            </p>
+          )}
           {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
 
           <div className="flex flex-wrap justify-end gap-3">
@@ -167,7 +336,7 @@ export default function AddApplicationPage() {
             </Link>
             <button type="submit" disabled={isSaving}
               className="rounded-xl bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60">
-              {isSaving ? "Saving…" : "Save application"}
+              {isSaving ? "Saving…" : savedApplicationId ? "Retry linking" : "Save application"}
             </button>
           </div>
         </form>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { stageBadges, usePipelineStages } from "../../components/pipeline-stages";
+import ApplicationContacts from "../../components/application-contacts";
 import ApplicationDocuments from "../../components/application-documents";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -410,7 +411,7 @@ function ApplicationDetails({ id }: { id: string }) {
           </Card>
 
           <Card title="Contact">
-            <p className="text-sm text-slate-600">No contact linked.</p>
+            <ApplicationContacts applicationId={id} />
           </Card>
           <Card title="Documents">
             <ApplicationDocuments applicationId={id} />
