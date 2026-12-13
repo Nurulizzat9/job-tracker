@@ -13,10 +13,15 @@ type Application = {
     company: string;
     status?: string;
     followUpDate?: string;
+    nextStep: string | null;
     appliedDate: string | null;
     source: string | null;
     jobUrl: string | null;
 }
+
+const followUpFormat = new Intl.DateTimeFormat("en-GB", {
+    weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
+});
 
 function getJobLink(value: string | null) {
     if (!value) return null;
@@ -48,7 +53,7 @@ export default function ApplicationsPage() {
 
                 const { data, error } = await supabase
                     .from("applications")
-                    .select("id, title, company, status, follow_up_date, applied_date, source, job_url")
+                    .select("id, title, company, status, follow_up_date, next_step, applied_date, source, job_url")
                     .order("created_at", { ascending: false });
 
                 if (error) throw new Error(error.message);
@@ -61,6 +66,7 @@ export default function ApplicationsPage() {
                             company: row.company,
                             status: row.status,
                             followUpDate: row.follow_up_date ?? undefined,
+                            nextStep: row.next_step,
                             appliedDate: row.applied_date,
                             source: row.source,
                             jobUrl: row.job_url,
@@ -138,25 +144,32 @@ export default function ApplicationsPage() {
     }
 
     return (
-        <main className="w-full min-w-0 flex-1 bg-stone-100 text-slate-900">
-            <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                    <h1 className="text-4xl font-semibold tracking-tight">Applications</h1>
+        <main className="w-full min-w-0 flex-1 bg-[#f5f4f1] text-slate-900 md:bg-stone-100">
+            <div className="mx-auto max-w-7xl px-4 py-5 md:px-8 md:py-8">
+                <div className="flex items-center justify-between gap-3">
+                    <div>
+                        <h1 className="text-[26px] font-bold leading-tight tracking-tight md:text-4xl md:font-semibold">Applications</h1>
+                        {applications && <p className="mt-0.5 text-sm text-slate-600 md:hidden">
+                            {records.length} {records.length === 1 ? "role" : "roles"} tracked
+                        </p>}
+                    </div>
                     <Link
                         href="/applications/new"
-                        className="rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900"
+                        aria-label="Add application"
+                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#106d65] text-white hover:bg-teal-900 disabled:opacity-60 md:h-auto md:w-auto md:bg-teal-800 md:px-4 md:py-2.5 md:text-sm md:font-semibold"
                     >
-                        <span aria-hidden="true">+ </span>Add application
+                        <span aria-hidden="true" className="text-2xl font-normal leading-none md:hidden">+</span>
+                        <span className="hidden md:inline">+ Add application</span>
                     </Link>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center gap-2">
+                <div className="mt-4 flex min-w-0 flex-col items-stretch gap-2 md:mt-5 md:flex-row md:flex-wrap md:items-center">
                     <label htmlFor="application-search" className="sr-only">
                         Search company or role
                     </label>
                     <input id="application-search" type="search" placeholder="Search company or role" value={search}
-                        onChange={(event) => setSearch(event.target.value)} className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm sm:max-w-72" />
-                    <div role="group" aria-label="Filter by stage" className="flex flex-wrap gap-2">
+                        onChange={(event) => setSearch(event.target.value)} className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base md:max-w-72 md:text-sm" />
+                    <div role="group" aria-label="Filter by stage" className="flex min-w-0 gap-2 overflow-x-auto py-1 md:flex-wrap md:overflow-visible md:py-0">
                         {stageFilters.map(({ value, label }) => {
                             const isSelected = selectedStage === value;
                             const count =
@@ -172,7 +185,7 @@ export default function ApplicationsPage() {
                                     type="button"
                                     aria-pressed={isSelected}
                                     onClick={() => setSelectedStage(value)}
-                                    className={`rounded-xl border px-3 py-2.5 text-sm font-medium ${isSelected
+                                    className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2.5 text-sm font-medium md:rounded-xl ${isSelected
                                         ? "border-slate-900 bg-slate-900 text-white"
                                         : "border-stone-300 bg-white text-slate-700 hover:bg-stone-50"
                                         }`}
@@ -184,7 +197,7 @@ export default function ApplicationsPage() {
                     </div>
                 </div>
 
-                <div className={`mt-6 grid items-start gap-4 ${selectedApplication ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : ""
+                <div className={`mt-3 grid items-start gap-4 md:mt-6 ${selectedApplication ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : ""
                     }`}>
                     <div className="min-w-0">
                         {loadError ? (
@@ -202,7 +215,33 @@ export default function ApplicationsPage() {
                                 No applications match your search or filters.
                             </p>
                         ) : (
-                            <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white text-slate-900">
+                            <>
+                                <ul className="grid gap-2.5 md:hidden">
+                                    {filteredApplications.map((application) => (
+                                        <li key={application.id}>
+                                            <Link href={`/applications/${application.id}`} className="block rounded-2xl border border-[#dfddd7] bg-white px-4 py-3.5 hover:border-teal-700 focus-visible:outline-2 focus-visible:outline-teal-700">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div className="min-w-0 [overflow-wrap:anywhere]">
+                                                        <h2 className="font-semibold">{application.title}</h2>
+                                                        <p className="text-sm text-slate-600">{application.company}</p>
+                                                    </div>
+                                                    <div className="max-w-[45%] shrink-0 [overflow-wrap:anywhere]">
+                                                        <StageBadge status={application.status ?? "Disimpan"} />
+                                                    </div>
+                                                </div>
+                                                {(application.nextStep || application.followUpDate) && (
+                                                    <p className="mt-2.5 text-sm text-slate-600 [overflow-wrap:anywhere]">
+                                                        {application.nextStep || "Follow up"}
+                                                        {application.followUpDate && (
+                                                            <> · <time dateTime={application.followUpDate}>{followUpFormat.format(new Date(application.followUpDate + "T00:00:00Z"))}</time></>
+                                                        )}
+                                                    </p>
+                                                )}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            <div className="hidden overflow-x-auto md:block rounded-2xl border border-stone-200 bg-white text-slate-900">
                                 <table className="w-full min-w-[480px] text-left text-sm">
                                     <caption className="sr-only">Job applications</caption>
 
@@ -300,13 +339,14 @@ export default function ApplicationsPage() {
                                     </tbody>
                                 </table>
                             </div>
+                            </>
                         )}
                     </div>
 
                     {selectedApplication && (
                         <aside
                             aria-labelledby="application-details"
-                            className="rounded-2xl border border-stone-200 bg-white p-5"
+                            className="hidden md:block rounded-2xl border border-stone-200 bg-white p-5"
                         >
                             <h2 id="application-details" className="font-semibold">
                                 Application details

@@ -51,6 +51,7 @@ const contactButton =
     "rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60";
 
 export default function ContactsPage() {
+    const [today, setToday] = useState("");
     const [contacts, setContacts] = useState<Contact[] | null>(null);
     const [loadError, setLoadError] = useState("");
     const [search, setSearch] = useState("");
@@ -85,7 +86,10 @@ export default function ContactsPage() {
                     .overrideTypes<Contact[], { merge: false }>();
 
                 if (error) throw new Error(error.message);
-                if (!cancelled) setContacts(data ?? []);
+                if (!cancelled) {
+                    setToday(new Intl.DateTimeFormat("sv-SE").format(new Date()));
+                    setContacts(data ?? []);
+                }
             } catch (error) {
                 if (!cancelled) {
                     setLoadError(error instanceof Error ? error.message : "Could not load contacts.");
@@ -191,6 +195,7 @@ export default function ContactsPage() {
     }
 
     const records = contacts ?? [];
+    const dueCount = records.filter((contact) => contact.follow_up_date && contact.follow_up_date <= today).length;
     const companyCount = new Set(records.map((contact) => contact.company.toLowerCase())).size;
     const query = search.trim().toLowerCase();
     const visible = records.filter((contact) =>
@@ -200,41 +205,43 @@ export default function ContactsPage() {
     );
 
     return (
-        <main className="w-full min-w-0 flex-1 bg-stone-100 text-slate-900">
-            <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-                <header className="flex flex-wrap items-center justify-between gap-4">
+        <main className="w-full min-w-0 flex-1 bg-[#f5f4f1] text-slate-900 md:bg-stone-100">
+            <div className="mx-auto max-w-7xl px-4 py-5 md:px-8 md:py-8">
+                <header className="flex items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-4xl font-semibold tracking-tight">Contacts</h1>
+                        <h1 className="text-[26px] font-bold leading-tight tracking-tight md:text-4xl md:font-semibold">Contacts</h1>
                         {contacts && (
                             <p className="mt-2 text-sm text-slate-600">
-                                {records.length} {records.length === 1 ? "person" : "people"} across{" "}
-                                {companyCount} {companyCount === 1 ? "company" : "companies"}
+                                {records.length} {records.length === 1 ? "person" : "people"}
+                                <span className="md:hidden"> · {dueCount} {dueCount === 1 ? "follow-up" : "follow-ups"} due</span>
+                                <span className="hidden md:inline"> across {companyCount} {companyCount === 1 ? "company" : "companies"}</span>
                             </p>
                         )}
                     </div>
-                    <button type="button" onClick={() => void openContactForm()} className={contactButton}>
-                        + Add contact
+                    <button type="button" onClick={() => void openContactForm()} aria-label="Add contact" className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#106d65] text-white hover:bg-teal-900 disabled:opacity-60 md:h-auto md:w-auto md:bg-teal-800 md:px-4 md:py-2.5 md:text-sm md:font-semibold">
+                        <span aria-hidden="true" className="text-2xl font-normal leading-none md:hidden">+</span>
+                        <span className="hidden md:inline">+ Add contact</span>
                     </button>
                 </header>
 
-                <div className="mt-6 flex flex-wrap items-center gap-2">
+                <div className="mt-4 flex min-w-0 flex-col gap-2 md:mt-6 md:flex-row md:flex-wrap md:items-center">
                     <input
                         type="search"
                         aria-label="Search name or company"
                         placeholder="Search name or company"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm sm:w-64"
+                        className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base md:w-64 md:text-sm"
                     />
 
-                    <div role="group" aria-label="Filter contacts by relationship" className="flex flex-wrap gap-2">
+                    <div role="group" aria-label="Filter contacts by relationship" className="flex min-w-0 gap-2 overflow-x-auto py-1 md:flex-wrap md:overflow-visible md:py-0">
                         {filters.map(({ value, label }) => (
                             <button
                                 key={value}
                                 type="button"
                                 aria-pressed={filter === value}
                                 onClick={() => setFilter(value)}
-                                className={`rounded-xl border px-3 py-2.5 text-sm font-medium ${filter === value
+                                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2.5 text-sm font-medium md:rounded-xl ${filter === value
                                     ? "border-slate-900 bg-slate-900 text-white"
                                     : "border-stone-300 bg-white hover:bg-stone-50"
                                     }`}
@@ -257,15 +264,40 @@ export default function ContactsPage() {
                         {records.length ? "No contacts match your search or filter." : "No contacts yet."}
                     </p>
                 ) : (
-                    <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul className="mt-3 divide-y divide-stone-100 overflow-hidden rounded-2xl border border-[#dfddd7] bg-white md:mt-6 md:grid md:grid-cols-2 md:gap-4 md:divide-y-0 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent lg:grid-cols-3">
                         {visible.map((contact) => {
                             const initials = contact.full_name.trim().split(/\s+/).slice(0, 2)
                                 .map((word) => word[0]).join("").toUpperCase();
                             const color = relationshipColors[contact.relationship ?? ""] ??
                                 "bg-stone-100 text-stone-700";
 
+                            const due = contact.follow_up_date && contact.follow_up_date <= today;
+
                             return (
-                                <li key={contact.id} className="min-w-0 rounded-2xl border border-stone-200 bg-white p-5">
+                                <li key={contact.id} className="min-w-0 md:rounded-2xl md:border md:border-stone-200 md:bg-white md:p-5">
+                                    <details className="md:hidden">
+                                        <summary className="flex min-h-[68px] cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
+                                            <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold ${color}`}>{initials}</span>
+                                            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                                                <span className="block text-sm font-semibold">{contact.full_name}</span>
+                                                <span className="block text-sm text-slate-600">{contact.company}{contact.relationship && ` · ${contact.relationship}`}</span>
+                                            </span>
+                                            <span className={`shrink-0 text-xs ${due ? "rounded-full bg-amber-100 px-2.5 py-1 font-medium text-amber-900" : "text-slate-600"}`}>
+                                                <span className={due ? "" : "sr-only"}>{due ? "Follow up " : "Follow up: "}</span>
+                                                {formatDate(contact.follow_up_date)}
+                                            </span>
+                                        </summary>
+                                        <div className="space-y-2 px-4 pb-3 pl-[4.5rem] text-sm">
+                                            <p className="text-slate-600">Last contact: {formatDate(contact.last_contact_date)}</p>
+                                            {contact.application && contact.application_id && <Link href={`/applications/${contact.application_id}`} className="block text-teal-800 underline">{contact.application.title}</Link>}
+                                            {contact.email && <a href={`mailto:${contact.email}`} className="block break-all text-teal-800 underline">{contact.email}</a>}
+                                            <div className="flex flex-wrap gap-2">
+                                                <button type="button" onClick={() => void openContactForm(contact)} disabled={deletingId === contact.id} className="min-h-10 rounded-lg border border-stone-300 px-3">Edit</button>
+                                                <button type="button" onClick={() => void deleteContact(contact)} disabled={deletingId !== null} className="min-h-10 rounded-lg border border-red-200 px-3 text-red-700">Delete</button>
+                                            </div>
+                                        </div>
+                                    </details>
+                                    <div className="hidden md:block">
                                     <div className="flex flex-wrap items-start gap-3">
                                         <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-full text-sm font-semibold ${color}`}>
                                             {initials}
@@ -330,6 +362,7 @@ export default function ContactsPage() {
                                             {contact.email}
                                         </a>
                                     )}
+                                    </div>
                                 </li>
                             );
                         })}

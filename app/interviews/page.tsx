@@ -12,7 +12,7 @@ type Interview = {
   attendees: string | null; checklist: Task[]; outcome: string | null;
 };
 
-const card = "rounded-2xl border border-stone-200 bg-white p-5 sm:p-6";
+const card = "rounded-2xl border border-stone-200 bg-white p-4 md:p-6";
 const button = "rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-stone-50";
 const primary = "rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60";
 const input = "mt-1.5 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-normal";
@@ -24,6 +24,7 @@ const fromKey = (date: string) => new Date(date + "T00:00:00Z");
 const dateKey = (date: Date) => date.toISOString().slice(0, 10);
 
 export default function InterviewsPage() {
+  const [mobileView, setMobileView] = useState<"Upcoming" | "Past">("Upcoming");
   const [today, setToday] = useState("");
   const [month, setMonth] = useState("");
   const [interviews, setInterviews] = useState<Interview[] | null>(null);
@@ -131,27 +132,38 @@ export default function InterviewsPage() {
   }
 
   return (
-    <main className="w-full min-w-0 flex-1 bg-stone-100 text-slate-900 [color-scheme:light]">
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+    <main className="w-full min-w-0 flex-1 bg-[#f5f4f1] text-slate-900 md:bg-stone-100 [color-scheme:light]">
+      <div className="mx-auto max-w-7xl px-4 py-5 md:px-8 md:py-8">
+        <header className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-4xl font-semibold tracking-tight">Interviews</h1>
+            <h1 className="text-[26px] font-bold leading-tight tracking-tight md:text-4xl md:font-semibold">Interviews</h1>
             {interviews && <p className="mt-2 text-sm text-slate-600">{nextEight} scheduled in the next 8 days</p>}
             {interviews && applications.length > 0 && !schedulableApplications.length && (
               <p className="mt-1 text-sm text-slate-600">All applications are rejected. Add or reopen an application to schedule an interview.</p>
             )}
           </div>
-          <button type="button" disabled={!interviews || !schedulableApplications.length} className={primary}
-            onClick={() => { setFormError(""); dialog.current?.showModal(); }}>+ Schedule interview</button>
+          <button type="button" disabled={!interviews || !schedulableApplications.length} aria-label="Schedule interview" className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#106d65] text-white hover:bg-teal-900 disabled:opacity-60 md:h-auto md:w-auto md:bg-teal-800 md:px-4 md:py-2.5 md:text-sm md:font-semibold"
+            onClick={() => { setFormError(""); dialog.current?.showModal(); }}>
+            <span aria-hidden="true" className="text-2xl font-normal leading-none md:hidden">+</span>
+            <span className="hidden md:inline">+ Schedule interview</span>
+          </button>
         </header>
 
         {loadError ? <p role="alert" className="mt-6 text-sm text-red-700">{loadError}</p> :
           !interviews ? <p role="status" className="mt-6 text-sm">Loading interviews…</p> : (
           <>
             {actionError && <p role="alert" className="mt-4 text-sm text-red-700">{actionError}</p>}
-            <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div role="group" aria-label="Interview list" className="mt-4 grid grid-cols-2 rounded-xl bg-[#eae8e2] p-1 md:hidden">
+              {(["Upcoming", "Past"] as const).map((view) => (
+                <button key={view} type="button" aria-pressed={mobileView === view} onClick={() => setMobileView(view)}
+                  className={`min-h-11 rounded-lg text-sm ${mobileView === view ? "bg-white font-semibold shadow-sm" : "font-medium text-slate-700"}`}>
+                  {view}
+                </button>
+              ))}
+            </div>
+            <div className={`mt-3 items-start gap-4 md:mt-6 md:grid ${mobileView === "Upcoming" ? "grid" : "hidden"} lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`}>
               <section aria-labelledby="upcoming">
-                <h2 id="upcoming" className="mb-4 text-lg font-semibold">Upcoming</h2>
+                <h2 id="upcoming" className="sr-only md:not-sr-only md:mb-4 md:text-lg md:font-semibold">Upcoming</h2>
                 {!upcoming.length && <p className={`${card} text-sm text-slate-600`}>
                   {applications.length ? "No upcoming interviews." : <>Add an <Link className="text-teal-800 underline" href="/applications/new">application</Link> to schedule an interview.</>}
                 </p>}
@@ -159,29 +171,10 @@ export default function InterviewsPage() {
                   {upcoming.map((item) => {
                     const job = applicationById.get(item.application_id);
                     const date = fromKey(item.interview_date);
-                    return (
-                      <li key={item.id} className={card}>
-                        <header className="flex flex-wrap items-center gap-3">
-                          <time dateTime={item.interview_date} className="min-w-12 rounded-xl bg-amber-100 px-2.5 py-2 text-center text-amber-900">
-                            <span className="block text-lg font-semibold leading-none">{date.getUTCDate()}</span>
-                            <span className="text-xs">{new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(date)}</span>
-                          </time>
-                          <div className="min-w-0 flex-1">
-                            <h3 className="break-words font-semibold">{item.round}</h3>
-                            {job && <p className="text-sm text-slate-600">{job.title} · {job.company}</p>}
-                          </div>
-                          <Link href={`/applications/${item.application_id}`} className={button}>Open application</Link>
-                        </header>
-                        <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                          <dl className="grid grid-cols-[4rem_minmax(0,1fr)] content-start gap-3 text-sm">
-                            <dt className="text-slate-600">When</dt>
-                            <dd>{shortDate.format(date)}, {item.starts_at.slice(0, 5)}{item.ends_at && ` to ${item.ends_at.slice(0, 5)}`} MYT</dd>
-                            <dt className="text-slate-600">Where</dt><dd className="break-words">{item.location || "Not set"}</dd>
-                            <dt className="text-slate-600">With</dt><dd className="whitespace-pre-line break-words">{item.attendees || "Not set"}</dd>
-                          </dl>
-                          <div>
-                            <h4 className="text-xs font-semibold uppercase text-slate-600">Prep checklist</h4>
-                            {!item.checklist.length && <p className="mt-2 text-sm text-slate-600">No prep items.</p>}
+                    const completed = item.checklist.filter((task) => task.done).length;
+                    const checklist = (
+                      <>
+                            {item.checklist.length === 0 && <p className="mt-2 text-sm text-slate-600">No prep items.</p>}
                             <ul className="mt-2 space-y-2">
                               {item.checklist.map((task, index) => (
                                 <li key={index}>
@@ -193,6 +186,47 @@ export default function InterviewsPage() {
                                 </li>
                               ))}
                             </ul>
+                      </>
+                    );
+                    return (
+                      <li key={item.id} className={card}>
+                        <header className="flex flex-wrap items-center gap-3">
+                          <time dateTime={item.interview_date} className="min-w-12 rounded-xl bg-amber-100 px-2.5 py-2 text-center text-amber-900">
+                            <span className="block text-lg font-semibold leading-none">{date.getUTCDate()}</span>
+                            <span className="text-xs">{new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(date)}</span>
+                          </time>
+                          <div className="min-w-0 flex-1">
+                            <h3 className="break-words font-semibold">
+                              <Link href={`/applications/${item.application_id}`} className="md:hidden">{item.round}</Link>
+                              <span className="hidden md:inline">{item.round}</span>
+                            </h3>
+                            {job && <p className="text-sm text-slate-600">{job.title} · {job.company}</p>}
+                          </div>
+                          <Link href={`/applications/${item.application_id}`} className={`hidden md:inline-flex ${button}`}>Open application</Link>
+                        </header>
+                        <div className="mt-4 grid gap-3 md:mt-5 md:grid-cols-2 md:gap-5">
+                          <dl className="grid grid-cols-[4rem_minmax(0,1fr)] content-start gap-3 text-sm">
+                            <dt className="text-slate-600">When</dt>
+                            <dd>{shortDate.format(date)}, {item.starts_at.slice(0, 5)}{item.ends_at && ` to ${item.ends_at.slice(0, 5)}`} MYT</dd>
+                            <dt className="text-slate-600">Where</dt><dd className="break-words">{item.location || "Not set"}</dd>
+                            <dt className="text-slate-600">With</dt><dd className="whitespace-pre-line break-words">{item.attendees || "Not set"}</dd>
+                          </dl>
+                          <details className="group border-t border-stone-200 pt-3 md:hidden">
+                            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                              <span className="flex justify-between gap-3 text-sm">
+                                <span className="text-slate-600">Prep tasks</span>
+                                <span className="font-medium">{completed} of {item.checklist.length} done</span>
+                              </span>
+                              {item.checklist.length > 0 && (
+                                <progress aria-label="Prep tasks completed" value={completed} max={item.checklist.length}
+                                  className="mt-1.5 block h-2 w-full overflow-hidden rounded-full bg-stone-200 [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-teal-700 [&::-webkit-progress-bar]:bg-stone-200 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-teal-700" />
+                              )}
+                            </summary>
+                            {checklist}
+                          </details>
+                          <div className="hidden md:block">
+                            <h4 className="text-xs font-semibold uppercase text-slate-600">Prep checklist</h4>
+                            {checklist}
                           </div>
                         </div>
                       </li>
@@ -202,7 +236,7 @@ export default function InterviewsPage() {
               </section>
 
               {first && (
-                <section aria-label="Interview calendar" className={card}>
+                <section aria-label="Interview calendar" className={`hidden md:block ${card}`}>
                   <header className="mb-4 flex items-center justify-between gap-2">
                     <h2 className="font-semibold">{monthName.format(first)}</h2>
                     <div className="flex gap-1">
@@ -230,27 +264,27 @@ export default function InterviewsPage() {
               )}
             </div>
 
-            <section aria-labelledby="past-interviews" className={`mt-6 ${card}`}>
+            <section aria-labelledby="past-interviews" className={`mt-3 md:mt-6 md:block ${mobileView === "Past" ? "block" : "hidden"} ${card}`}>
               <h2 id="past-interviews" className="text-lg font-semibold">Past interviews</h2>
               {!past.length ? <p className="mt-3 text-sm text-slate-600">No past interviews yet.</p> : (
                 <div className="mt-4 overflow-x-auto rounded-xl border border-stone-200">
-                  <table className="w-full min-w-[35rem] text-left text-sm">
-                    <thead className="bg-stone-50 text-xs uppercase text-slate-600">
+                  <table className="block w-full text-left text-sm md:table md:min-w-[35rem]">
+                    <thead className="sr-only bg-stone-50 text-xs uppercase text-slate-600 md:not-sr-only">
                       <tr>{["Date", "Role", "Round", "Outcome"].map((label) => <th scope="col" key={label} className="px-4 py-3">{label}</th>)}</tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-200">
+                    <tbody className="block divide-y divide-stone-200 md:table-row-group">
                       {past.map((item) => {
                         const job = applicationById.get(item.application_id);
-                        return <tr key={item.id}>
-                          <td className="px-4 py-3"><time dateTime={item.interview_date}>{shortDate.format(fromKey(item.interview_date))}</time></td>
-                          <th scope="row" className="px-4 py-3 font-medium">
+                        return <tr key={item.id} className="grid grid-cols-2 items-center px-2 py-2 md:table-row md:p-0">
+                          <td className="px-2 py-1 text-slate-600 md:px-4 md:py-3"><time dateTime={item.interview_date}>{shortDate.format(fromKey(item.interview_date))}</time></td>
+                          <th scope="row" className="row-start-1 px-2 py-1 font-medium md:px-4 md:py-3">
                             {job && <Link className="hover:underline" href={`/applications/${item.application_id}`}>{job.title}<span className="block font-normal text-slate-600">{job.company}</span></Link>}
                           </th>
-                          <td className="px-4 py-3">{item.round}</td>
-                          <td className="px-4 py-3">
+                          <td className="px-2 py-1 md:px-4 md:py-3">{item.round}</td>
+                          <td className="min-w-0 px-2 py-1 md:px-4 md:py-3">
                             <select aria-label={`Outcome for ${item.round} on ${item.interview_date}`} value={item.outcome ?? ""} disabled={updating !== null}
                               onChange={(event) => void update(item, { outcome: event.target.value || null })}
-                              className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.outcome === "Offer received" ? "bg-teal-800 text-white" : item.outcome === "Advanced" ? "bg-teal-100 text-teal-900" : "bg-stone-100 text-slate-700"}`}>
+                              className={`max-w-full rounded-full px-2.5 py-1 text-xs font-medium ${item.outcome === "Offer received" ? "bg-teal-800 text-white" : item.outcome === "Advanced" ? "bg-teal-100 text-teal-900" : "bg-stone-100 text-slate-700"}`}>
                               <option value="">Pending</option>
                               {outcomes.map((outcome) => <option key={outcome}>{outcome}</option>)}
                             </select>
