@@ -8,7 +8,11 @@ export type ScreeningEntry = {
   completedAt: string | null;
 };
 
-export type Screening = ScreeningEntry & { previous?: ScreeningEntry[] };
+export type Screening = ScreeningEntry & { stage?: string; previous?: ScreeningEntry[] };
+
+export function isScreeningStage(stage?: { value: string; label: string }) {
+  return stage?.value === "Saringan" || stage?.label.trim().toLowerCase() === "screening";
+}
 
 export function screeningTime(screening: ScreeningEntry) {
   const time = screening.time ? ` · ${screening.time}` : "";

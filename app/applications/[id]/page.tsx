@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import ScreeningForm from "../../components/screening-form";
-import { screeningTime, type Screening } from "../../../lib/screening";
+import { isScreeningStage, screeningTime, type Screening } from "../../../lib/screening";
 import { stageBadges, usePipelineStages } from "../../components/pipeline-stages";
 import ApplicationContacts from "../../components/application-contacts";
 import ApplicationDocuments from "../../components/application-documents";
@@ -192,7 +192,8 @@ function ApplicationDetails({ id }: { id: string }) {
       : salaryTo !== null ? `Up to RM ${salaryFormat.format(salaryTo)} per month` : "—";
   const hasNextStep = !application.is_closed && Boolean(application.next_step || application.follow_up_date);
   const screening = application.screening;
-  const activeScreening = !application.is_closed && application.status === "Saringan" && screening && !screening.completedAt;
+  const atScreening = isScreeningStage(currentStage) || screening?.stage === application.status;
+  const activeScreening = !application.is_closed && atScreening && screening && !screening.completedAt;
   const screenings = screening ? [...(screening.previous ?? []), screening] : [];
   const timeline = [
     ...(application.applied_date ? [{ key: "applied", kind: "applied", label: "Application sent", date: application.applied_date }] : []),
@@ -254,7 +255,7 @@ function ApplicationDetails({ id }: { id: string }) {
           )}
           {nextStage && (
             <button type="button" disabled={isSaving} onClick={() => {
-              if (nextStage.value === "Saringan") {
+              if (isScreeningStage(nextStage)) {
                 setSaveError("");
                 setScreeningFormOpen(true);
                 return;
@@ -271,16 +272,19 @@ function ApplicationDetails({ id }: { id: string }) {
 
       {screeningFormOpen && (
         <ScreeningForm
-          screening={screening?.completedAt && application.status !== "Saringan" ? null : screening}
+          screening={screening?.completedAt && !atScreening ? null : screening}
           busy={isSaving}
-          moving={application.status !== "Saringan"}
+          moving={!atScreening}
           onCancel={() => { setScreeningFormOpen(false); setSaveError(""); }}
           onSave={async (details) => {
-            if (screening?.completedAt && application.status !== "Saringan") {
+            if (screening?.completedAt && !atScreening) {
               const { previous = [], ...completed } = screening;
               details = { ...details, previous: [...previous, completed] };
             }
-            if (await save({ status: "Saringan", screening: details }, {
+            const status = atScreening ? application.status : nextStage?.value;
+            if (!status) return;
+
+            if (await save({ status, screening: { ...details, stage: status } }, {
               status: application.status, isClosed: false, screening,
             })) setScreeningFormOpen(false);
           }}
@@ -416,7 +420,7 @@ function ApplicationDetails({ id }: { id: string }) {
 
         <aside aria-label="Application activity" className="grid min-w-0 gap-4">
           <Card title="Next up">
-            {!application.is_closed && application.status === "Saringan" && !screening && (
+            {!application.is_closed && atScreening && !screening && (
               <button type="button" disabled={isSaving} className={outline}
                 onClick={() => { setSaveError(""); setScreeningFormOpen(true); }}>
                 Add screening details
@@ -454,7 +458,7 @@ function ApplicationDetails({ id }: { id: string }) {
                 )}
                 <p className="break-words text-sm font-semibold">{application.next_step || "Follow up"}</p>
               </div>
-            ) : !screening && !(!application.is_closed && application.status === "Saringan" && !screening) && (
+            ) : !screening && !(!application.is_closed && atScreening && !screening) && (
               <p className="text-sm text-slate-600">No next step scheduled.</p>
             )}
           </Card>

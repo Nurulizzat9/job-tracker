@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { screeningTime, type Screening } from "../lib/screening";
+import { isScreeningStage, screeningTime, type Screening } from "../lib/screening";
 import { usePipelineStages } from "./components/pipeline-stages";
 import { StageBadge } from "./components/stage-badge";
 import { useEffect, useState } from "react";
@@ -120,7 +120,9 @@ export default function Home() {
     }
 
     const screening = record.screening;
-    if (record.status === "Saringan" && screening && !screening.completedAt && screening.date <= dateRange.end) {
+    const atScreening = screening?.stage === record.status ||
+      isScreeningStage(stages.find((stage) => stage.value === record.status) ?? { value: record.status, label: "" });
+    if (atScreening && screening && !screening.completedAt && screening.date <= dateRange.end) {
       items.push({
         id: record.id, key: `${record.id}-screening`, date: screening.date,
         name: screening.kind,
