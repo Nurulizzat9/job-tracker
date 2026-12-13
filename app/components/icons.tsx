@@ -59,3 +59,22 @@ export function AppleIcon() {
         </svg>
     );
 }
+
+const mobileMenuPaths = {
+    home: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    jobs: "M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM2 13h20m-12 0h4",
+    interviews: "M4 5h16a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a2 2 0 0 1 2-2ZM2 10h20M7 3v4m10-4v4",
+    contacts: "M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2m20 0v-2a5 5 0 0 0-4-4.9M8.5 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm7.5.2a4 4 0 0 1 0 7.6",
+    more: "M4 12h.01M12 12h.01M20 12h.01",
+    documents: "M6 3h8l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm8 0v5h4m-9 4h5m-5 4h5",
+    chevron: "m9 6 6 6-6 6",
+    logout: "M9 3H4v18h5m5-14 5 5-5 5m5-5H8",
+} as const;
+
+export function MobileMenuIcon({ name }: { name: keyof typeof mobileMenuPaths }) {
+    return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0">
+            <path d={mobileMenuPaths[name]} />
+        </svg>
+    );
+}

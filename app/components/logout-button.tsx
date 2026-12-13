@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { MobileMenuIcon } from "./icons";
 import { createClient } from "../../lib/supabase/client";
 
-export default function LogoutButton() {
+export default function LogoutButton({ variant = "nav" }: { variant?: "nav" | "menu" }) {
+  const inMenu = variant === "menu";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -21,12 +23,15 @@ export default function LogoutButton() {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={inMenu ? "flex flex-col" : "flex items-center gap-2"}>
       <button type="button" disabled={busy} onClick={logOut}
-        className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+        className={inMenu
+          ? "flex min-h-14 w-full items-center gap-4 rounded-2xl px-4 text-left font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+          : "rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"}>
+        {inMenu && <MobileMenuIcon name="logout" />}
         Log out
       </button>
-      {error && <span role="alert" className="text-sm text-red-700">{error}</span>}
+      {error && <span role="alert" className={inMenu ? "px-4 pb-3 text-sm text-red-700" : "text-sm text-red-700"}>{error}</span>}
     </div>
   );
 }

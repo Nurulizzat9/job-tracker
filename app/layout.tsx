@@ -1,5 +1,5 @@
 import { PipelineStages } from "./components/pipeline-stages";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
@@ -7,6 +7,7 @@ import JobtrackBrand from "./components/jobtrack-brand";
 import LogoutButton from "./components/logout-button";
 import { SettingsIcon } from "./components/icons";
 import NavLink from "./components/nav-link";
+import MobileNavigation from "./components/mobile-navigation";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,11 +24,13 @@ export const metadata: Metadata = {
   description: "Track your job applications, interviews, contacts and documents.",
 };
 
+export const viewport: Viewport = { viewportFit: "cover" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <nav aria-label="Main Navigation" className="app-navigation border-b border-slate-200 bg-white">
+        <nav aria-label="Main Navigation" className="app-navigation hidden border-b border-slate-200 bg-white md:block">
           <div className="mx-auto flex max-w-7xl flex-wrap gap-2 px-5 py-3 sm:px-8">
             <Link href="/" aria-label="Jobtrack home" className="inline-flex min-h-10 shrink-0 items-center rounded-lg pr-3 text-slate-900">
               <JobtrackBrand />
@@ -54,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </nav>
         <PipelineStages>{children}</PipelineStages>
+        <MobileNavigation />
       </body>
     </html>
   );

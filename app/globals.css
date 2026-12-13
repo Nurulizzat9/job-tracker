@@ -28,3 +28,13 @@ body {
 body:has([data-auth-screen]) .app-navigation {
   display: none;
 }
+
+@media (width < 48rem) {
+  body {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  body:not(:has([data-auth-screen])) {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
