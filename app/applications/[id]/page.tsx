@@ -271,8 +271,9 @@ function ApplicationDetails({ id }: { id: string }) {
           "sm:grid-cols-3 lg:grid-cols-5"
         }`}
       >
-        {pipeline.map((stage) => {
+        {pipeline.map((stage, index) => {
           const current = stage.value === (terminalStage?.value ?? application.status);
+          const pending = !isRejected && !current && stageIndex >= 0 && index > stageIndex;
           const appliedDate = stage.value === "Dipohon" ? application.applied_date : null;
           const timestamp = stage.value === "Disimpan"
             ? application.created_at
@@ -284,7 +285,7 @@ function ApplicationDetails({ id }: { id: string }) {
             Object.hasOwn(application.stage_reached_at, stage.value) ||
             stage.value === application.status || stage.value === terminalStage?.value
           );
-          const done = reached && !current;
+          const done = reached && !current && !pending;
           return (
             <li
               key={stage.value}
@@ -299,7 +300,7 @@ function ApplicationDetails({ id }: { id: string }) {
               <div>
                 <p className="text-sm font-semibold">{stage.label}</p>
                 <p className={`mt-0.5 text-xs ${current ? "font-medium text-amber-900" : "text-slate-600"}`}>
-                  {appliedDate ? (
+                  {pending ? "Not Yet" : appliedDate ? (
                     <time dateTime={appliedDate}>{formatDate(appliedDate)}</time>
                   ) : timestamp ? (
                     <time dateTime={timestamp}>{eventDateFormat.format(new Date(timestamp))}</time>
