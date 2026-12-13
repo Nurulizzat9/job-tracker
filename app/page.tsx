@@ -25,6 +25,10 @@ const applicationsPerPage = 5;
 const pagingButton = "min-h-10 rounded-lg border border-stone-300 px-3 text-sm font-medium hover:bg-stone-50 disabled:opacity-40";
 
 const applicationColumns = "id, status, title, company, next_step, follow_up_date, location, applied_date, is_closed";
+const nextInterviewDate = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const malaysiaDate = new Intl.DateTimeFormat("sv-SE", {
+  year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kuala_Lumpur",
+});
 const completedDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 const dashboardDate = new Intl.DateTimeFormat("en-GB", {
@@ -33,19 +37,18 @@ const dashboardDate = new Intl.DateTimeFormat("en-GB", {
 });
 const shortMonth = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
 
-function toDateKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
+type InterviewSummary = {
+  count: number;
+  next: { interview_date: string; starts_at: string } | null;
+};
 
 export default function Home() {
   const stages = usePipelineStages();
   const [applications, setApplications] = useState<ApplicationSummary[] | null>(
     null,
   );
+  const [interviewSummary, setInterviewSummary] = useState<InterviewSummary | null>(null);
+  const [interviewLoadError, setInterviewLoadError] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [dateRange, setDateRange] = useState<{
     start: string;
@@ -56,9 +59,10 @@ export default function Home() {
   const [view, setView] = useState<"All" | "Active" | "Closed">("All");
 
   useEffect(() => {
-    const today = new Date();
-    const lastDay = new Date(today);
-    lastDay.setDate(today.getDate() + 7);
+    const start = malaysiaDate.format(new Date());
+    const lastDay = new Date(start + "T00:00:00Z");
+    lastDay.setUTCDate(lastDay.getUTCDate() + 7);
+    const end = lastDay.toISOString().slice(0, 10);
 
     let cancelled = false;
 
@@ -77,7 +81,7 @@ export default function Home() {
         if (error) throw new Error(error.message);
 
         if (!cancelled) {
-          setDateRange({ start: toDateKey(today), end: toDateKey(lastDay) });
+          setDateRange({ start, end });
           setApplications(data ?? []);
         }
       } catch (error) {
@@ -89,7 +93,24 @@ export default function Home() {
       }
     }
 
+    async function loadInterviews() {
+      try {
+        const { data, count, error } = await createClient().from("interviews")
+          .select("interview_date, starts_at", { count: "exact" })
+          .is("outcome", null)
+          .gte("interview_date", start).lte("interview_date", end)
+          .order("interview_date").order("starts_at")
+          .limit(1);
+
+        if (error || count === null) throw new Error("Could not load interviews.");
+        if (!cancelled) setInterviewSummary({ count, next: data?.[0] ?? null });
+      } catch {
+        if (!cancelled) setInterviewLoadError(true);
+      }
+    }
+
     void loadApplications();
+    void loadInterviews();
 
     return () => {
       cancelled = true;
@@ -160,27 +181,46 @@ export default function Home() {
     status, label, color: barColors[status] ?? "bg-sky-600",
     count: records.filter((record) => record.status === status).length,
   }));
-  const counts = Object.fromEntries(pipeline.map(({ status, count }) => [status, count]));
-  const { Disimpan: saved = 0, Dipohon: applied = 0, Saringan: screening = 0, Temuduga: interview = 0, Tawaran: offer = 0, Ditolak: rejected = 0 } = counts;
-  const customSent = records.filter((record) => record.status.startsWith("custom_") && record.applied_date).length;
   const stageByValue = new Map(stages.map((stage) => [stage.value, stage]));
   const active = { screening: 0, interview: 0, offer: 0 };
+  let saved = 0;
+  let sent = 0;
+  let replied = 0;
+
   for (const record of records) {
-    if (record.is_closed || record.status === "Ditolak") continue;
     const stage = stageByValue.get(record.status);
     const label = stage?.label.trim().toLowerCase();
+    const conversation = record.status === "Saringan" || isScreeningStage(stage) || record.screening?.stage === record.status
+      ? "screening"
+      : record.status === "Temuduga" || label === "interview"
+        ? "interview"
+        : record.status === "Tawaran" || label === "offer" ? "offer" : null;
+    const rejected = record.status === "Ditolak" || label === "rejected";
+    const hasReply = Boolean(conversation || rejected);
 
-    if (record.status === "Saringan" || isScreeningStage(stage) || record.screening?.stage === record.status) active.screening++;
-    else if (record.status === "Temuduga" || label === "interview") active.interview++;
-    else if (record.status === "Tawaran" || label === "offer") active.offer++;
+    if (record.status === "Disimpan" || label === "saved") {
+      saved++;
+      continue;
+    }
+
+    if (hasReply || record.status === "Dipohon" || label === "applied" || record.applied_date) sent++;
+    if (hasReply) replied++;
+    if (conversation && !rejected && !record.is_closed) active[conversation]++;
   }
+
+  const nextInterview = interviewSummary?.next;
+  const interviewDetail = interviewLoadError
+    ? "Could not load schedule"
+    : nextInterview
+      ? `Next: ${nextInterviewDate.format(new Date(nextInterview.interview_date + "T00:00:00Z"))}, ${nextInterview.starts_at.slice(0, 5)} MYT`
+      : interviewSummary ? "None in the next 8 days" : "Loading schedule…";
   const sentDates = records.flatMap((record) => record.applied_date ? [record.applied_date] : []);
   const maxStageCount = Math.max(1, ...pipeline.map((stage) => stage.count));
 
   const summaryCards = [
     {
       label: "Applications sent",
-      value: applied + screening + interview + offer + rejected + customSent,
+      value: sent,
       detail: `${saved} saved to apply`,
     },
     {
@@ -193,13 +233,13 @@ export default function Home() {
     {
       label: "Interviews scheduled",
       mobileLabel: "Interviews",
-      value: "—",
-      detail: "Interview dates not recorded yet",
+      value: interviewSummary?.count ?? "—",
+      detail: interviewDetail,
     },
     {
       label: "Response rate",
-      value: "—",
-      detail: "Employer responses not tracked yet",
+      value: `${sent ? Math.round(replied / sent * 100) : 0}%`,
+      detail: sent ? `${replied} of ${sent} sent have replied` : "No applications sent yet",
     },
   ];
 
