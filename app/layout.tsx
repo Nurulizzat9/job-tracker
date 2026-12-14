@@ -7,6 +7,7 @@ import JobtrackBrand from "./components/jobtrack-brand";
 import LogoutButton from "./components/logout-button";
 import { SettingsIcon } from "./components/icons";
 import NavLink from "./components/nav-link";
+import MobileHeader from "./components/mobile-header";
 import MobileNavigation from "./components/mobile-navigation";
 
 const geistSans = Geist({
@@ -56,7 +57,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <LogoutButton />
           </div>
         </nav>
-        <PipelineStages>{children}</PipelineStages>
+        <PipelineStages>
+          <MobileHeader />
+          {children}
+        </PipelineStages>
         <MobileNavigation />
       </body>
     </html>

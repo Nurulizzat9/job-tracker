@@ -38,3 +38,14 @@ body:has([data-auth-screen]) .app-navigation {
     padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-sheet[open] {
+    animation: mobile-sheet-in 220ms ease-out both;
+  }
+
+  @keyframes mobile-sheet-in {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { emptyProfile, profileFields, readProfile } from "../../lib/profile";
 import { readApplicationSources, sourceCountLimit, sourceNameLimit, useApplicationSources } from "../components/application-sources";
 import { PencilIcon, TrashIcon } from "../components/icons";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -11,12 +12,6 @@ const field = "mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 
 const primary = "rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50";
 const secondary = "shrink-0 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-stone-50 disabled:opacity-50";
 
-const profileFields = [
-  ["fullName", "Full name", "Your name"],
-  ["email", "Email", "you@example.com"],
-  ["role", "Target role", "e.g. Data Analyst"],
-  ["location", "Preferred location", "e.g. Kuala Lumpur or remote"],
-] as const;
 const reminderFields = [
   ["interview", "Interview reminders", "Before scheduled interviews"],
   ["followUp", "Follow-up reminders", "For applications that need a follow-up"],
@@ -28,9 +23,7 @@ const csvColumns = [
   "applied_date", "next_step", "follow_up_date", "notes", "created_at",
 ] as const;
 
-type Profile = Record<(typeof profileFields)[number][0], string>;
 type Reminders = Record<(typeof reminderFields)[number][0], boolean> & { lead: string };
-const emptyProfile: Profile = { fullName: "", email: "", role: "", location: "" };
 const defaultReminders: Reminders = { interview: true, followUp: true, weekly: false, lead: "1440" };
 
 function Panel({ title, description, children }: { title: string; description: string; children: ReactNode }) {
@@ -80,12 +73,7 @@ export default function SettingsPage() {
         if (!user || error) throw new Error("Log in to manage your settings.");
         if (!active) return;
         const stored = user.user_metadata.job_tracker_settings;
-        setProfile({
-          ...emptyProfile,
-          fullName: typeof user.user_metadata.full_name === "string" ? user.user_metadata.full_name : "",
-          email: user.email ?? "",
-          ...stored?.profile,
-        });
+        setProfile(readProfile(user));
         setReminders({ ...defaultReminders, ...stored?.reminders });
         setReady(true);
 
@@ -114,7 +102,7 @@ export default function SettingsPage() {
       if (!user || readError) throw new Error("Log in again to save your settings.");
       const stored = user.user_metadata.job_tracker_settings;
       const value = section === "profile"
-        ? Object.fromEntries(Object.entries(profile).map(([name, text]) => [name, text.trim()]))
+        ? { ...stored?.profile, ...Object.fromEntries(profileFields.map(([name]) => [name, profile[name].trim()])) }
         : reminders;
       const { error } = await supabase.auth.updateUser({ data: {
         job_tracker_settings: { ...stored, [section]: value },
