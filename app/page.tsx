@@ -426,12 +426,15 @@ export default function Home() {
 
             <section
               aria-labelledby="overview-applications"
-              className="mt-6 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6"
+              className="mt-6 min-w-0 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 md:border-t-4 md:border-t-teal-700 md:p-5 md:shadow-sm"
             >
               <header className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="overview-applications" className="text-lg font-semibold">
-                  Applications
-                </h2>
+                <div className="flex items-center gap-3">
+                  <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+                    <MobileMenuIcon name="jobs" />
+                  </span>
+                  <h2 id="overview-applications" className="text-lg font-semibold">Applications</h2>
+                </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <label htmlFor="overview-application-search" className="sr-only">
@@ -443,20 +446,20 @@ export default function Home() {
                     placeholder="Search company or role"
                     value={search}
                     onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm sm:w-60"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700 sm:w-60 md:min-h-10"
                   />
 
-                  <div role="group" aria-label="Filter applications" className="flex flex-wrap gap-2">
+                  <div role="group" aria-label="Filter applications" className="flex flex-wrap gap-2 md:gap-1 md:rounded-xl md:bg-teal-50 md:p-1">
                     {(["All", "Active", "Closed"] as const).map((option) => (
                       <button
                         key={option}
                         type="button"
                         aria-pressed={view === option}
                         onClick={() => { setView(option); setPage(1); }}
-                        className={`rounded-xl border px-3 py-2 text-sm font-medium ${
+                        className={`rounded-xl border px-3 py-2 text-sm font-medium md:rounded-lg md:border-transparent ${
                           view === option
-                            ? "border-slate-900 bg-slate-900 text-white"
-                            : "border-stone-300 bg-white hover:bg-stone-50"
+                            ? "border-slate-900 bg-slate-900 text-white md:bg-teal-800"
+                            : "border-stone-300 bg-white hover:bg-stone-50 md:bg-transparent md:hover:bg-white"
                         }`}
                       >
                         {option}
@@ -473,7 +476,7 @@ export default function Home() {
                 <div className="mt-4 overflow-x-auto rounded-xl border border-stone-200">
                   <table className="w-full min-w-[640px] text-left text-sm">
                     <caption className="sr-only">Applications overview</caption>
-                    <thead className="bg-stone-50 text-xs uppercase text-slate-600">
+                    <thead className="bg-stone-50 text-xs uppercase text-slate-600 md:bg-teal-50 md:text-teal-900">
                       <tr>
                         {["Role", "Location", "Stage", "Applied", "Next step"].map((label) => (
                           <th key={label} scope="col" className="px-4 py-3">
@@ -485,7 +488,7 @@ export default function Home() {
 
                     <tbody className="divide-y divide-stone-200">
                       {pageApplications.map((record) => (
-                        <tr key={record.id}>
+                        <tr key={record.id} className="md:hover:bg-teal-50/50">
                           <th scope="row" className="px-4 py-3 font-semibold">
                             {record.title}
                             <span className="block font-normal text-slate-600">
@@ -516,7 +519,7 @@ export default function Home() {
                   </p>
                   <nav aria-label="Applications pages" className="flex items-center gap-2">
                     <button type="button" disabled={currentPage === 1} className={pagingButton} onClick={() => setPage(currentPage - 1)}>Previous</button>
-                    <span className="text-sm tabular-nums text-slate-600">{currentPage} / {lastPage}</span>
+                    <span className="rounded-lg px-2 py-1 text-sm tabular-nums text-slate-600 md:bg-teal-50 md:text-teal-900">{currentPage} / {lastPage}</span>
                     <button type="button" disabled={currentPage === lastPage} className={pagingButton} onClick={() => setPage(currentPage + 1)}>Next</button>
                   </nav>
                 </div>

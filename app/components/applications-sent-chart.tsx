@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MobileMenuIcon } from "./icons";
 
 const dateLabel = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const monthLabel = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -49,17 +50,22 @@ export default function ApplicationsSentChart({ today, dates }: {
     : monthLabel.format(monthStart);
 
   return (
-    <section aria-labelledby="sent-chart-title" className="mt-4 rounded-2xl border border-stone-200 bg-white p-4 md:mt-6 md:p-6">
+    <section aria-labelledby="sent-chart-title" className="mt-4 rounded-2xl border border-stone-200 bg-white p-4 md:mt-6 md:border-t-4 md:border-t-teal-700 md:p-5 md:shadow-sm">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="sent-chart-title" className="text-lg font-semibold">Applications sent</h2>
-          <p className="text-sm text-slate-600">Counted by date applied</p>
+        <div className="flex items-center gap-3">
+          <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+            <MobileMenuIcon name="chart" />
+          </span>
+          <div>
+            <h2 id="sent-chart-title" className="text-lg font-semibold">Applications sent</h2>
+            <p className="text-sm text-slate-600 md:text-xs">Counted by date applied</p>
+          </div>
         </div>
-        <div role="group" aria-label="Chart view" className="inline-flex rounded-xl bg-stone-100 p-1">
+        <div role="group" aria-label="Chart view" className="inline-flex rounded-xl bg-stone-100 p-1 md:bg-teal-50">
           {(["Daily", "Weekly"] as const).map((option) => (
             <button key={option} type="button" aria-pressed={mode === option}
               onClick={() => { if (mode !== option) { setMode(option); setOffset(0); } }}
-              className={`min-h-9 rounded-lg px-3 text-sm font-medium ${mode === option ? "bg-white text-teal-900 shadow-sm" : "text-slate-600"}`}>
+              className={`min-h-9 rounded-lg px-3 text-sm font-medium ${mode === option ? "bg-white text-teal-900 shadow-sm md:bg-teal-800 md:text-white" : "text-slate-600"}`}>
               {option}
             </button>
           ))}
@@ -77,10 +83,10 @@ export default function ApplicationsSentChart({ today, dates }: {
             disabled={offset === 0} onClick={() => setOffset((value) => Math.min(0, value + 1))}>›</button>
         </div>
       </div>
-      <ul className="grid gap-1 sm:gap-3" style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}>
+      <ul className="grid gap-1 sm:gap-3 md:rounded-xl md:border md:border-teal-900/10 md:bg-teal-50/50 md:p-4" style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}>
         {bars.map(({ label, count, start, end }) => (
           <li key={label} className="flex min-w-0 flex-col items-center gap-1 text-center" title={`${dateLabel.format(start)} – ${dateLabel.format(end)}`}>
-            <div className="flex h-28 w-full flex-col justify-end border-b border-stone-200 px-1 sm:px-2">
+            <div className="flex h-28 w-full flex-col justify-end border-b border-stone-200 px-1 sm:px-2 md:h-36 md:border-teal-900/15">
               <div aria-hidden="true" className="mx-auto w-full max-w-14 rounded-t-md bg-teal-700" style={{ height: `${count / peak * 75}%` }} />
               <span className="order-first pb-1 text-xs font-semibold tabular-nums">{count}<span className="sr-only"> sent on</span></span>
             </div>
