@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "../../lib/supabase/client";
 import { MobileMenuIcon, SettingsIcon } from "../components/icons";
-import LogoutButton from "../components/logout-button";
 
 export default function MorePage() {
   const [documentCount, setDocumentCount] = useState<number | null>(null);
@@ -54,9 +53,6 @@ export default function MorePage() {
             </span>
             <MobileMenuIcon name="chevron" />
           </Link>
-        </div>
-        <div className="mt-4 rounded-2xl border border-[#dfddd7] bg-white">
-          <LogoutButton variant="menu" />
         </div>
       </div>
     </main>

@@ -257,7 +257,7 @@ export default function AccountControls() {
           </form>
         )}
         {panel === "profile" && (
-          <div className="mt-4 hidden rounded-xl border border-stone-200 md:block">
+          <div className="mt-4 rounded-xl border border-stone-200">
             <LogoutButton variant="menu" />
           </div>
         )}
