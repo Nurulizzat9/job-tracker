@@ -37,13 +37,12 @@ function Tabs({ pathname }: { pathname: string | null }) {
       {tabs.slice(0, 2).map(renderTab)}
       <Link href="/applications/new" aria-label="Add application"
         aria-current={pathname === "/applications/new" ? "page" : undefined}
-        className="group relative flex min-h-[54px] min-w-0 flex-col items-center justify-end rounded-lg pb-1 text-[11px] font-semibold leading-4 text-[#0c544e] focus-visible:outline-2 focus-visible:outline-teal-700">
+        className="group relative flex min-h-[54px] min-w-0 justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-teal-700">
         <span className="absolute -top-3 grid size-[48px] place-items-center rounded-full bg-[#106d65] text-white shadow-md ring-4 ring-white group-hover:bg-teal-900">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-7">
             <path d="M12 5v14M5 12h14" />
           </svg>
         </span>
-        Add
       </Link>
       {tabs.slice(2).map(renderTab)}
     </div>

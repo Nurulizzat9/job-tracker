@@ -2,10 +2,11 @@ import type { ReactNode } from "react";
 
 export const inputClass = "w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-teal-700";
 
-export function FormSection({ title, description, children }: {
+export function FormSection({ title, description, children, mobileStack = false }: {
   title: string;
   description: string;
   children: ReactNode;
+  mobileStack?: boolean;
 }) {
   return (
     <section className="grid gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -13,7 +14,7 @@ export function FormSection({ title, description, children }: {
         <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-slate-600">{description}</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+      <div className={`grid min-w-0 gap-4 ${mobileStack ? "md:grid-cols-2 max-md:[&>*]:col-span-1" : "sm:grid-cols-2"}`}>{children}</div>
     </section>
   );
 }

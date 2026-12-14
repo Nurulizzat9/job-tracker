@@ -179,18 +179,18 @@ export default function AddApplicationPage() {
 
   return (
     <main className="w-full min-w-0 flex-1 bg-stone-100 text-slate-900" style={{ colorScheme: "light" }}>
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-5 md:px-8 md:py-8">
         <nav aria-label="Breadcrumb" className="flex gap-2 text-sm text-slate-600">
           <Link href="/applications" className="font-medium text-teal-800 hover:underline">Applications</Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page">Add application</span>
         </nav>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight">Add application</h1>
+        <h1 className="mt-2 text-[26px] font-bold tracking-tight md:text-4xl md:font-semibold">Add application</h1>
         <p className="mt-2 text-sm text-slate-600">Only the job title and company are required.</p>
 
-        <form onSubmit={saveApplication} className="mt-6 space-y-5">
-          <fieldset disabled={isSaving || Boolean(savedApplicationId)} className="min-w-0 space-y-5">
-          <FormSection title="The job" description="What you are applying for.">
+        <form onSubmit={saveApplication} className="mt-4 space-y-4 md:mt-6 md:space-y-5">
+          <fieldset disabled={isSaving || Boolean(savedApplicationId)} className="min-w-0 space-y-4 max-md:[&_input:not([type=checkbox])]:text-base max-md:[&_select]:text-base max-md:[&_textarea]:text-base md:space-y-5">
+          <FormSection mobileStack title="The job" description="What you are applying for.">
             <Field label="Job title (required)">
               <input name="title" placeholder="e.g. Data Analyst" required className={inputClass} />
             </Field>
@@ -208,7 +208,7 @@ export default function AddApplicationPage() {
             </Field>
           </FormSection>
 
-          <FormSection title="Job spec" description="Keep a copy of the posting details.">
+          <FormSection mobileStack title="Job spec" description="Keep a copy of the posting details.">
             <Field label="Employment type">
               <Options name="employmentType" options={["Full-time", "Part-time", "Contract", "Internship", "Freelance"]} />
             </Field>
@@ -229,7 +229,7 @@ export default function AddApplicationPage() {
             </Field>
           </FormSection>
 
-          <FormSection title="Status" description="Where it stands and what happens next.">
+          <FormSection mobileStack title="Status" description="Where it stands and what happens next.">
             <Field label="Stage">
               <select key={defaultStage} name="status" defaultValue={defaultStage} required className={inputClass}>
                 {stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
@@ -249,7 +249,7 @@ export default function AddApplicationPage() {
             </Field>
           </FormSection>
 
-          <FormSection title="Attachments" description="Select resumes and cover letters from Documents. You can attach more than one.">
+          <FormSection mobileStack title="Attachments" description="Select resumes and cover letters from Documents. You can attach more than one.">
             {attachmentError ? (
               <p role="status" className="text-sm text-slate-600 sm:col-span-2">Could not load documents. You can still save and attach them from Application Details.</p>
             ) : !attachments ? (
@@ -257,7 +257,7 @@ export default function AddApplicationPage() {
             ) : !attachments.length ? (
               <p className="text-sm text-slate-600 sm:col-span-2">No resumes or cover letters in Documents yet.</p>
             ) : (
-              <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+              <div className="grid gap-4 md:col-span-2 md:grid-cols-2">
                 {["Resume", "Cover letter"].map((category) => {
                   const options = attachments.filter((attachment) => attachment.category === category);
                   return (
@@ -280,7 +280,7 @@ export default function AddApplicationPage() {
             )}
           </FormSection>
 
-          <FormSection title="Contact" description="Link an available contact or create a new one here.">
+          <FormSection mobileStack title="Contact" description="Link an available contact or create a new one here.">
             <Field label="Contact person" wide>
               <select value={contactChoice} onChange={(event) => setContactChoice(event.target.value)} className={inputClass}>
                 <option value="">No contact</option>
@@ -317,7 +317,7 @@ export default function AddApplicationPage() {
             )}
           </FormSection>
 
-          <FormSection title="Notes" description="Anything worth remembering.">
+          <FormSection mobileStack title="Notes" description="Anything worth remembering.">
             <Field label="Notes" wide>
               <textarea name="notes" rows={4} placeholder="Why this role, who referred you, or questions to ask" className={inputClass} />
             </Field>
@@ -325,21 +325,23 @@ export default function AddApplicationPage() {
 
           </fieldset>
 
-          {savedApplicationId && error && (
-            <p className="text-sm text-slate-700">The application was saved. Retry to finish linking or{" "}
-              <Link href={`/applications/${savedApplicationId}`} className="font-medium text-teal-800 underline">open the saved application</Link>.
-            </p>
-          )}
-          {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
+          <div className="z-30 space-y-2 max-md:sticky max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-md:rounded-2xl max-md:border max-md:border-stone-200 max-md:bg-white max-md:p-2 max-md:shadow-md">
+            {savedApplicationId && error && (
+              <p className="text-sm text-slate-700">The application was saved. Retry to finish linking or{" "}
+                <Link href={`/applications/${savedApplicationId}`} className="font-medium text-teal-800 underline">open the saved application</Link>.
+              </p>
+            )}
+            {error && <p role="alert" className="break-words text-sm font-medium text-red-700">{error}</p>}
 
-          <div className="flex flex-wrap justify-end gap-3">
-            <Link href="/applications" className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium hover:bg-stone-50">
-              Cancel
-            </Link>
-            <button type="submit" disabled={isSaving}
-              className="rounded-xl bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60">
-              {isSaving ? "Saving…" : savedApplicationId ? "Retry linking" : "Save application"}
-            </button>
+            <div className="flex items-stretch justify-end gap-2 md:gap-3">
+              <Link href="/applications" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-white px-4 text-sm font-medium hover:bg-stone-50 md:px-5">
+                Cancel
+              </Link>
+              <button type="submit" disabled={isSaving}
+                className="min-h-11 min-w-0 flex-1 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60 md:flex-none md:px-5">
+                {isSaving ? "Saving…" : savedApplicationId ? "Retry linking" : "Save application"}
+              </button>
+            </div>
           </div>
         </form>
       </div>
