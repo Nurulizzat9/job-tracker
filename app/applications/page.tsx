@@ -149,7 +149,7 @@ export default function ApplicationsPage() {
                 <div className="flex items-center justify-between gap-3">
                     <div>
                         <h1 className="text-[26px] font-bold leading-tight tracking-tight md:text-4xl md:font-semibold">Applications</h1>
-                        {applications && <p className="mt-0.5 text-sm text-slate-600 md:hidden">
+                        {applications && <p className="mt-0.5 text-sm text-slate-600 md:mt-2">
                             {records.length} {records.length === 1 ? "role" : "roles"} tracked
                         </p>}
                     </div>
@@ -162,13 +162,13 @@ export default function ApplicationsPage() {
                     </Link>
                 </div>
 
-                <div className="mt-4 flex min-w-0 flex-col items-stretch gap-2 md:mt-5 md:flex-row md:flex-wrap md:items-center">
+                <div className="mt-4 flex min-w-0 flex-col items-stretch gap-2 md:mt-6 md:flex-row md:flex-wrap md:items-center md:gap-3 md:rounded-2xl md:border md:border-stone-200 md:border-t-4 md:border-t-teal-700 md:bg-white md:p-4 md:shadow-sm">
                     <label htmlFor="application-search" className="sr-only">
                         Search company or role
                     </label>
                     <input id="application-search" type="search" placeholder="Search company or role" value={search}
-                        onChange={(event) => setSearch(event.target.value)} className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base md:max-w-72 md:text-sm" />
-                    <div role="group" aria-label="Filter by stage" className="flex min-w-0 gap-2 overflow-x-auto py-1 md:flex-wrap md:overflow-visible md:py-0">
+                        onChange={(event) => setSearch(event.target.value)} className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-teal-700 md:max-w-72 md:text-sm" />
+                    <div role="group" aria-label="Filter by stage" className="flex min-w-0 gap-2 overflow-x-auto py-1 md:flex-wrap md:gap-1 md:overflow-visible md:rounded-xl md:bg-teal-50 md:p-1">
                         {stageFilters.map(({ value, label }) => {
                             const isSelected = selectedStage === value;
                             const count =
@@ -184,9 +184,9 @@ export default function ApplicationsPage() {
                                     type="button"
                                     aria-pressed={isSelected}
                                     onClick={() => setSelectedStage(value)}
-                                    className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2.5 text-sm font-medium md:rounded-xl ${isSelected
-                                        ? "border-slate-900 bg-slate-900 text-white"
-                                        : "border-stone-300 bg-white text-slate-700 hover:bg-stone-50"
+                                    className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2.5 text-sm font-medium md:rounded-lg md:border-transparent md:py-2 ${isSelected
+                                        ? "border-slate-900 bg-slate-900 text-white md:bg-teal-800"
+                                        : "border-stone-300 bg-white text-slate-700 hover:bg-stone-50 md:bg-transparent md:hover:bg-white"
                                         }`}
                                 >
                                     {label} <span className="ml-1 tabular-nums">{count}</span>
@@ -240,11 +240,11 @@ export default function ApplicationsPage() {
                                         </li>
                                     ))}
                                 </ul>
-                            <div className="hidden overflow-x-auto md:block rounded-2xl border border-stone-200 bg-white text-slate-900">
+                            <div className="hidden overflow-x-auto md:block rounded-2xl border border-stone-200 bg-white text-slate-900 md:shadow-sm">
                                 <table className="w-full min-w-[480px] text-left text-sm">
                                     <caption className="sr-only">Job applications</caption>
 
-                                    <thead className="bg-stone-50 text-xs uppercase tracking-wide text-slate-600">
+                                    <thead className="bg-teal-50 text-xs uppercase tracking-wide text-teal-900">
                                         <tr>
                                             <th scope="col" className="px-4 py-3">Role</th>
                                             <th scope="col" className="px-4 py-3">Stage</th>
@@ -267,7 +267,7 @@ export default function ApplicationsPage() {
                                                     className={
                                                         selectedId === application.id ? "bg-teal-50" : "hover:bg-teal-50/50"
                                                     }>
-                                                    <th scope="row" className="px-4 py-4 font-semibold">
+                                                    <th scope="row" className="px-4 py-4 font-semibold [overflow-wrap:anywhere]">
                                                         <button type="button" aria-pressed={selectedId === application.id}
                                                             onClick={() => setSelectedId((currentId) =>
                                                                 currentId === application.id ? null : application.id,
@@ -327,7 +327,7 @@ export default function ApplicationsPage() {
                                                             href={`/applications/${application.id}`}
                                                             aria-label={`View details for ${application.title} at ${application.company}`}
                                                             title="View full details"
-                                                            className="inline-flex size-10 items-center justify-center rounded-lg border border-stone-300 text-slate-600 hover:bg-teal-50 hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-teal-700"
+                                                            className="inline-flex size-10 items-center justify-center rounded-lg border border-teal-900/10 bg-teal-50 text-teal-800 hover:border-teal-700 hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-teal-700"
                                                         >
                                                             <EyeIcon />
                                                         </Link>
@@ -345,7 +345,7 @@ export default function ApplicationsPage() {
                     {selectedApplication && (
                         <aside
                             aria-labelledby="application-details"
-                            className="hidden md:block rounded-2xl border border-stone-200 bg-white p-5"
+                            className="hidden rounded-2xl border border-stone-200 border-t-4 border-t-teal-700 bg-white p-5 shadow-sm md:block"
                         >
                             <h2 id="application-details" className="font-semibold">
                                 Application details
