@@ -212,12 +212,14 @@ export default function MobileHeader() {
 
   return (
     <>
-      <header className="app-navigation flex items-center gap-3 bg-[#f5f4f1] px-4 pt-3 text-slate-900 md:hidden">
+      <header className="app-navigation flex items-center gap-3 bg-[#f5f4f1] px-4 pt-5 text-slate-900 md:hidden">
         <button type="button" aria-label="Edit profile" aria-haspopup="dialog" disabled={!profile}
           className={`${iconButton} border-teal-100 bg-teal-50 text-teal-900 disabled:opacity-50`} onClick={openProfile}>
-          <MobileMenuIcon name="user" />
+          {pathname === "/" && firstName
+            ? <span aria-hidden="true" className="font-bold">{firstName.slice(0, 1).toUpperCase()}</span>
+            : <MobileMenuIcon name="user" />}
         </button>
-        <p className="min-w-0 flex-1 truncate text-base font-semibold">{firstName ? `Hi, ${firstName}` : "Hi there"}</p>
+        <p className="min-w-0 flex-1 truncate text-lg font-bold">{firstName ? `Hi, ${firstName}` : "Hi there"}</p>
         <button type="button" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} aria-haspopup="dialog"
           className={`${iconButton} relative`} disabled={!userId} onClick={openNotifications}>
           <MobileMenuIcon name="bell" />

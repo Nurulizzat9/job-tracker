@@ -61,6 +61,9 @@ export function AppleIcon() {
 }
 
 const mobileMenuPaths = {
+    check: "m6 12 4 4 8-8",
+    message: "M4 4h16v12H9l-5 4V4Z",
+    chart: "M5 20V9m7 11V4m7 16v-7",
     user: "M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
     bell: "M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21a2 2 0 0 0 4 0",
     home: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",

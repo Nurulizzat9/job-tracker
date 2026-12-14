@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import MobileOverview from "./components/mobile-overview";
 import ApplicationsSentChart from "./components/applications-sent-chart";
 import { isScreeningStage, screeningTime, type Screening } from "../lib/screening";
 import { usePipelineStages } from "./components/pipeline-stages";
@@ -31,15 +32,13 @@ const malaysiaDate = new Intl.DateTimeFormat("sv-SE", {
 });
 const completedDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-const dashboardDate = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "full",
-  timeZone: "UTC",
-});
 const shortMonth = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+
+type ScheduledInterview = { id: string; application_id: string; round: string; interview_date: string; starts_at: string };
 
 type InterviewSummary = {
   count: number;
-  next: { interview_date: string; starts_at: string } | null;
+  events: ScheduledInterview[];
 };
 
 export default function Home() {
@@ -54,6 +53,7 @@ export default function Home() {
     start: string;
     end: string;
   } | null>(null);
+  const [showAllComingUp, setShowAllComingUp] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"All" | "Active" | "Closed">("All");
@@ -96,14 +96,13 @@ export default function Home() {
     async function loadInterviews() {
       try {
         const { data, count, error } = await createClient().from("interviews")
-          .select("interview_date, starts_at", { count: "exact" })
+          .select("id, application_id, round, interview_date, starts_at", { count: "exact" })
           .is("outcome", null)
           .gte("interview_date", start).lte("interview_date", end)
-          .order("interview_date").order("starts_at")
-          .limit(1);
+          .order("interview_date").order("starts_at");
 
         if (error || count === null) throw new Error("Could not load interviews.");
-        if (!cancelled) setInterviewSummary({ count, next: data?.[0] ?? null });
+        if (!cancelled) setInterviewSummary({ count, events: data ?? [] });
       } catch {
         if (!cancelled) setInterviewLoadError(true);
       }
@@ -137,16 +136,30 @@ export default function Home() {
   const rowStart = (currentPage - 1) * applicationsPerPage;
   const pageApplications = visibleApplications.slice(rowStart, rowStart + applicationsPerPage);
 
+  const interviewsByApplication = new Map<string, ScheduledInterview[]>();
+  for (const event of interviewSummary?.events ?? []) {
+    const events = interviewsByApplication.get(event.application_id) ?? [];
+    events.push(event);
+    interviewsByApplication.set(event.application_id, events);
+  }
+
   const comingUp = records.flatMap((record) => {
     if (record.is_closed || !dateRange) return [];
 
-    const items = [];
+    const interviews = interviewsByApplication.get(record.id) ?? [];
+    const items = interviews.map((event) => ({
+      key: `interview-${event.id}`, date: event.interview_date, href: `/interviews#interview-${event.id}`,
+      name: event.round, detail: `${record.company} · ${event.starts_at.slice(0, 5)}`,
+      color: "bg-amber-100 text-amber-900",
+    }));
     const date = record.follow_up_date;
-    if (date && date >= dateRange.start && date <= dateRange.end) {
+    const nextStep = record.next_step?.trim() || "Follow up";
+    const matchesInterview = interviews.some((event) => event.interview_date === date && event.round.trim().toLowerCase() === nextStep.toLowerCase());
+    if (!matchesInterview && date && date >= dateRange.start && date <= dateRange.end) {
       items.push({
-        id: record.id, key: `${record.id}-next`, date,
-        name: record.next_step?.trim() || "Follow up",
-        detail: `${record.company} · ${record.title}`,
+        key: `${record.id}-next`, date, href: `/applications/${record.id}`,
+        name: nextStep, detail: `${record.company} · ${record.title}`,
+        color: "bg-[#e0edeb] text-[#0c544e]",
       });
     }
 
@@ -155,8 +168,8 @@ export default function Home() {
       isScreeningStage(stages.find((stage) => stage.value === record.status) ?? { value: record.status, label: "" });
     if (atScreening && screening && !screening.completedAt && screening.date <= dateRange.end) {
       items.push({
-        id: record.id, key: `${record.id}-screening`, date: screening.date,
-        name: screening.kind,
+        key: `${record.id}-screening`, date: screening.date, href: `/applications/${record.id}`,
+        name: screening.kind, color: "bg-stone-200 text-slate-700",
         detail: `${record.company} · ${screening.date < dateRange.start ? "Overdue · " : ""}${screeningTime(screening)}`,
       });
     }
@@ -208,7 +221,7 @@ export default function Home() {
     if (conversation && !rejected && !record.is_closed) active[conversation]++;
   }
 
-  const nextInterview = interviewSummary?.next;
+  const nextInterview = interviewSummary?.events[0];
   const interviewDetail = interviewLoadError
     ? "Could not load schedule"
     : nextInterview
@@ -216,6 +229,13 @@ export default function Home() {
       : interviewSummary ? "None in the next 8 days" : "Loading schedule…";
   const sentDates = records.flatMap((record) => record.applied_date ? [record.applied_date] : []);
   const maxStageCount = Math.max(1, ...pipeline.map((stage) => stage.count));
+
+  const responseRate = `${sent ? Math.round(replied / sent * 100) : 0}%`;
+  const eightWeeksAgo = dateRange ? new Date(dateRange.start + "T00:00:00Z") : null;
+  if (eightWeeksAgo) eightWeeksAgo.setUTCDate(eightWeeksAgo.getUTCDate() - 55);
+  const eightWeekStart = eightWeeksAgo?.toISOString().slice(0, 10);
+  const recentSent = eightWeekStart && dateRange
+    ? sentDates.filter((date) => date >= eightWeekStart && date <= dateRange.start).length : 0;
 
   const summaryCards = [
     {
@@ -225,20 +245,17 @@ export default function Home() {
     },
     {
       label: "Active conversations",
-      mobileLabel: "Active",
       value: active.screening + active.interview + active.offer,
       detail: `${active.screening} screening · ${active.interview} interview · ${active.offer} offer`,
-      mobileDetail: `${active.screening} screening · ${active.interview} interview · ${active.offer} offer`,
     },
     {
       label: "Interviews scheduled",
-      mobileLabel: "Interviews",
       value: interviewSummary?.count ?? "—",
       detail: interviewDetail,
     },
     {
       label: "Response rate",
-      value: `${sent ? Math.round(replied / sent * 100) : 0}%`,
+      value: responseRate,
       detail: sent ? `${replied} of ${sent} sent have replied` : "No applications sent yet",
     },
   ];
@@ -246,16 +263,8 @@ export default function Home() {
   return (
     <main className="w-full min-w-0 flex-1 bg-[#f5f4f1] text-[#1b1e20] md:bg-stone-100 md:text-slate-900">
       <div className="mx-auto max-w-7xl px-4 py-5 md:px-8 md:py-8">
-        <header className="flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[26px] font-bold leading-tight tracking-tight md:text-4xl md:font-semibold">Job Tracker</h1>
-            {dateRange && (
-              <time dateTime={dateRange.start} className="mt-0.5 block text-sm text-slate-600 md:hidden">
-                {dashboardDate.format(new Date(dateRange.start + "T00:00:00Z"))}
-              </time>
-            )}
-          </div>
-
+        <header className="hidden items-center justify-between gap-3 md:flex">
+          <h1 className="text-4xl font-semibold tracking-tight">Job Tracker</h1>
           <Link
             href="/applications/new"
             aria-label="Add application"
@@ -273,19 +282,32 @@ export default function Home() {
           <p className="mt-6 text-sm text-slate-600">Loading overview…</p>
         ) : (
           <>
-            <dl className="mt-4 grid grid-cols-2 gap-3 md:mt-6 md:gap-4 lg:grid-cols-4">
-              {summaryCards.map(({ label, mobileLabel, value, detail, mobileDetail }) => (
-                <div key={label} className="min-w-0 rounded-2xl border border-[#dfddd7] bg-white p-3.5 md:border-stone-200 md:p-5">
-                  <dt className="text-sm font-medium text-slate-600">
-                    <span className="md:hidden">{mobileLabel ?? label}</span>
-                    <span className="hidden md:inline">{label}</span>
-                  </dt>
-                  <dd className="mt-0.5 text-[30px] font-semibold leading-tight tracking-tight tabular-nums md:mt-2 md:text-4xl">
+            <h1 className="sr-only md:hidden">Job Tracker Overview</h1>
+            {dateRange && (
+              <MobileOverview date={dateRange.start} active={records.filter((record) => !record.is_closed && record.status !== "Ditolak").length}
+                metrics={[
+                  { title: "Applications sent", caption: "Last 8 weeks", value: recentSent, icon: "check", details: [
+                    { label: "Response rate · all time", value: responseRate },
+                    { label: "Saved for later", value: saved },
+                  ] },
+                  { title: "Active conversations", caption: "Open applications", value: active.screening + active.interview + active.offer, icon: "jobs", details: [
+                    { label: "Screening", value: active.screening },
+                    { label: "Interview / Offer", value: `${active.interview} / ${active.offer}` },
+                  ] },
+                  { title: "Interviews scheduled", caption: "Next 8 days", value: interviewSummary?.count ?? "—", icon: "interviews", details: [
+                    { label: "Next interview", value: nextInterview ? nextInterviewDate.format(new Date(nextInterview.interview_date + "T00:00:00Z")) : "—" },
+                    { label: "Time (MYT)", value: nextInterview?.starts_at.slice(0, 5) ?? "—" },
+                  ] },
+                ]}
+              />
+            )}
+            <dl className="mt-6 hidden grid-cols-2 gap-4 md:grid lg:grid-cols-4">
+              {summaryCards.map(({ label, value, detail }) => (
+                <div key={label} className="min-w-0 rounded-2xl border border-stone-200 bg-white p-5">
+                  <dt className="text-sm font-medium text-slate-600">{label}</dt>
+                  <dd className="mt-2 text-4xl font-semibold leading-tight tracking-tight tabular-nums">
                     {value}
-                    <span className="mt-1 block text-xs font-normal tracking-normal text-slate-600 md:mt-2 md:text-sm">
-                      <span className="md:hidden">{mobileDetail ?? detail}</span>
-                      <span className="hidden md:inline">{detail}</span>
-                    </span>
+                    <span className="mt-2 block text-sm font-normal tracking-normal text-slate-600">{detail}</span>
                   </dd>
                 </div>
               ))}
@@ -293,12 +315,19 @@ export default function Home() {
 
             <div className="mt-4 grid items-start gap-4 md:mt-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <section
+                id="coming-up"
                 aria-labelledby="coming-up-heading"
-                className="min-w-0 rounded-2xl border border-[#dfddd7] bg-white p-4 md:border-stone-200 md:p-6 lg:col-start-2 lg:row-start-1"
+                className="min-w-0 scroll-mt-4 rounded-[22px] border border-[#dfddd7] bg-white p-4 md:border-stone-200 md:p-6 lg:col-start-2 lg:row-start-1"
               >
-                <h2 id="coming-up-heading" className="text-lg font-semibold">
-                  Coming up
-                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 id="coming-up-heading" className="text-lg font-semibold">Coming up</h2>
+                  {comingUp.length > 3 && (
+                    <button type="button" aria-expanded={showAllComingUp} aria-controls="overview-upcoming-items"
+                      onClick={() => setShowAllComingUp(!showAllComingUp)} className="min-h-10 text-sm font-medium text-teal-800 md:hidden">
+                      {showAllComingUp ? "Show less" : "See all"}
+                    </button>
+                  )}
+                </div>
                 <p className="mt-1 hidden text-sm text-slate-600 md:block">Next 8 days and overdue screenings</p>
 
                 {comingUp.length === 0 ? (
@@ -306,12 +335,12 @@ export default function Home() {
                     No next steps scheduled in this period.
                   </p>
                 ) : (
-                  <ul className="mt-4 space-y-3 md:space-y-4">
-                    {comingUp.map((item) => (
-                      <li key={item.key} className="flex items-start gap-3">
+                  <ul id="overview-upcoming-items" className="mt-4 space-y-3 md:space-y-4">
+                    {comingUp.map((item, index) => (
+                      <li key={item.key} className={`items-center gap-3 ${index < 3 || showAllComingUp ? "flex" : "hidden md:flex"}`}>
                         <time
                           dateTime={item.date}
-                          className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-[#e0edeb] text-[#0c544e] md:h-auto md:w-auto md:flex-row md:gap-1 md:px-3 md:py-2"
+                          className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-xl md:h-auto md:w-auto md:flex-row md:gap-1 md:px-3 md:py-2 ${item.color}`}
                         >
                           <span className="text-base font-semibold leading-none md:text-sm">{Number(item.date.slice(8))}</span>
                           <span className="mt-0.5 text-xs leading-none md:mt-0 md:text-sm md:font-semibold">
@@ -320,7 +349,7 @@ export default function Home() {
                         </time>
 
                         <div>
-                          <Link href={`/applications/${item.id}`} className="text-sm font-semibold hover:underline">{item.name}</Link>
+                          <Link href={item.href} className="text-sm font-semibold hover:underline">{item.name}</Link>
                           <p className="text-sm text-slate-600">{item.detail}</p>
                         </div>
                       </li>
