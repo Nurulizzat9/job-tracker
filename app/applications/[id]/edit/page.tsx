@@ -171,7 +171,7 @@ function EditApplication({ id }: { id: string }) {
           )}
           <span aria-current="page">Edit</span>
         </nav>
-        <h1 className="mt-2 text-[26px] font-bold tracking-tight md:text-4xl md:font-semibold">Edit application</h1>
+        <h1 className="mt-2 text-[26px] font-bold tracking-tight md:text-4xl md:font-semibold md:text-teal-950">Edit application</h1>
         {loadError ? (
           <p role="alert" className="mt-4 text-sm text-red-700">{loadError}</p>
         ) : !record ? (
@@ -181,7 +181,7 @@ function EditApplication({ id }: { id: string }) {
             <p className="mt-2 text-sm text-slate-600">Changes apply to {record.title} at {record.company}.</p>
         <div className="mt-6 space-y-5">
           <form id="edit-application-form" onSubmit={saveApplication} className="space-y-5 max-md:[&_input]:text-base max-md:[&_select]:text-base">
-          <FormSection mobileStack title="The job" description="What you are applying for.">
+          <FormSection mobileStack icon="jobs" title="The job" description="What you are applying for.">
             <Field label="Job title (required)">
               <input name="title" defaultValue={value("title")} placeholder="e.g. Data Analyst" required className={inputClass} />
             </Field>
@@ -199,7 +199,7 @@ function EditApplication({ id }: { id: string }) {
             </Field>
           </FormSection>
 
-          <FormSection mobileStack title="Job spec" description="Keep a copy of the posting details.">
+          <FormSection mobileStack icon="documents" title="Job spec" description="Keep a copy of the posting details.">
             <Field label="Employment type">
               <Options name="employmentType" value={value("employment_type")} options={["Full-time", "Part-time", "Contract", "Internship", "Freelance"]} />
             </Field>
@@ -220,7 +220,7 @@ function EditApplication({ id }: { id: string }) {
             </Field>
           </FormSection>
 
-          <FormSection mobileStack title="Status" description="Where it stands and what happens next.">
+          <FormSection mobileStack icon="chart" title="Status" description="Where it stands and what happens next.">
             <Field label="Stage">
               <select name="status" defaultValue={record.status} className={inputClass}>
                 {stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
@@ -241,7 +241,7 @@ function EditApplication({ id }: { id: string }) {
           </FormSection>
 
           </form>
-          <FormSection mobileStack title="Attachments" description="Manage the files and contacts linked to this application.">
+          <FormSection mobileStack icon="documents" title="Attachments" description="Manage the files and contacts linked to this application.">
             <div className="min-w-0 sm:col-span-2">
               <ApplicationDocuments applicationId={id} />
               <Link href="/contacts" className="mt-4 inline-block text-sm font-medium text-teal-800 hover:underline">
@@ -250,13 +250,13 @@ function EditApplication({ id }: { id: string }) {
             </div>
           </FormSection>
 
-          <FormSection mobileStack title="Notes" description="Anything worth remembering.">
+          <FormSection mobileStack icon="message" title="Notes" description="Anything worth remembering.">
             <Field label="Notes" wide>
               <textarea name="notes" form="edit-application-form" defaultValue={value("notes")} rows={4} placeholder="Why this role, who referred you, or questions to ask" className={`${inputClass} max-md:text-base`} />
             </Field>
           </FormSection>
 
-          <div className="z-30 space-y-2 max-md:sticky max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-md:rounded-2xl max-md:border max-md:border-stone-200 max-md:bg-white max-md:p-2 max-md:shadow-md">
+          <div className="z-30 space-y-2 max-md:sticky max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-md:rounded-2xl max-md:border max-md:border-stone-200 max-md:bg-white max-md:p-2 max-md:shadow-md md:rounded-2xl md:border md:border-stone-200 md:bg-white md:p-4 md:shadow-sm">
             {error && <p role="alert" className="break-words text-sm font-medium text-red-700">{error}</p>}
             <div className="flex items-stretch justify-end gap-2 md:gap-3">
               <Link href={detailsHref} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-white px-4 text-sm font-medium hover:bg-stone-50 md:px-5">
@@ -268,7 +268,7 @@ function EditApplication({ id }: { id: string }) {
               </button>
             </div>
           </div>
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 md:border-red-200 md:bg-red-50/40">
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold">Delete this application</h2>
             <p className="mt-1 text-sm text-slate-600">

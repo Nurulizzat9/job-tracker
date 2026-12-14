@@ -185,12 +185,12 @@ export default function AddApplicationPage() {
           <span aria-hidden="true">/</span>
           <span aria-current="page">Add application</span>
         </nav>
-        <h1 className="mt-2 text-[26px] font-bold tracking-tight md:text-4xl md:font-semibold">Add application</h1>
+        <h1 className="mt-2 text-[26px] font-bold tracking-tight md:text-4xl md:font-semibold md:text-teal-950">Add application</h1>
         <p className="mt-2 text-sm text-slate-600">Only the job title and company are required.</p>
 
         <form onSubmit={saveApplication} className="mt-4 space-y-4 md:mt-6 md:space-y-5">
           <fieldset disabled={isSaving || Boolean(savedApplicationId)} className="min-w-0 space-y-4 max-md:[&_input:not([type=checkbox])]:text-base max-md:[&_select]:text-base max-md:[&_textarea]:text-base md:space-y-5">
-          <FormSection mobileStack title="The job" description="What you are applying for.">
+          <FormSection mobileStack icon="jobs" title="The job" description="What you are applying for.">
             <Field label="Job title (required)">
               <input name="title" placeholder="e.g. Data Analyst" required className={inputClass} />
             </Field>
@@ -208,7 +208,7 @@ export default function AddApplicationPage() {
             </Field>
           </FormSection>
 
-          <FormSection mobileStack title="Job spec" description="Keep a copy of the posting details.">
+          <FormSection mobileStack icon="documents" title="Job spec" description="Keep a copy of the posting details.">
             <Field label="Employment type">
               <Options name="employmentType" options={["Full-time", "Part-time", "Contract", "Internship", "Freelance"]} />
             </Field>
@@ -229,7 +229,7 @@ export default function AddApplicationPage() {
             </Field>
           </FormSection>
 
-          <FormSection mobileStack title="Status" description="Where it stands and what happens next.">
+          <FormSection mobileStack icon="chart" title="Status" description="Where it stands and what happens next.">
             <Field label="Stage">
               <select key={defaultStage} name="status" defaultValue={defaultStage} required className={inputClass}>
                 {stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
@@ -249,7 +249,7 @@ export default function AddApplicationPage() {
             </Field>
           </FormSection>
 
-          <FormSection mobileStack title="Attachments" description="Select resumes and cover letters from Documents. You can attach more than one.">
+          <FormSection mobileStack icon="documents" title="Attachments" description="Select resumes and cover letters from Documents. You can attach more than one.">
             {attachmentError ? (
               <p role="status" className="text-sm text-slate-600 sm:col-span-2">Could not load documents. You can still save and attach them from Application Details.</p>
             ) : !attachments ? (
@@ -280,7 +280,7 @@ export default function AddApplicationPage() {
             )}
           </FormSection>
 
-          <FormSection mobileStack title="Contact" description="Link an available contact or create a new one here.">
+          <FormSection mobileStack icon="contacts" title="Contact" description="Link an available contact or create a new one here.">
             <Field label="Contact person" wide>
               <select value={contactChoice} onChange={(event) => setContactChoice(event.target.value)} className={inputClass}>
                 <option value="">No contact</option>
@@ -317,7 +317,7 @@ export default function AddApplicationPage() {
             )}
           </FormSection>
 
-          <FormSection mobileStack title="Notes" description="Anything worth remembering.">
+          <FormSection mobileStack icon="message" title="Notes" description="Anything worth remembering.">
             <Field label="Notes" wide>
               <textarea name="notes" rows={4} placeholder="Why this role, who referred you, or questions to ask" className={inputClass} />
             </Field>
@@ -325,7 +325,7 @@ export default function AddApplicationPage() {
 
           </fieldset>
 
-          <div className="z-30 space-y-2 max-md:sticky max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-md:rounded-2xl max-md:border max-md:border-stone-200 max-md:bg-white max-md:p-2 max-md:shadow-md">
+          <div className="z-30 space-y-2 max-md:sticky max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-md:rounded-2xl max-md:border max-md:border-stone-200 max-md:bg-white max-md:p-2 max-md:shadow-md md:rounded-2xl md:border md:border-stone-200 md:bg-white md:p-4 md:shadow-sm">
             {savedApplicationId && error && (
               <p className="text-sm text-slate-700">The application was saved. Retry to finish linking or{" "}
                 <Link href={`/applications/${savedApplicationId}`} className="font-medium text-teal-800 underline">open the saved application</Link>.
