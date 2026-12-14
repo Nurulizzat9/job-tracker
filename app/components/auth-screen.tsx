@@ -10,13 +10,13 @@ import { AppleIcon, EyeIcon, EyeOffIcon, GoogleIcon } from "./icons";
 
 type Mode = "login" | "register" | "forgot" | "reset";
 const fields = "h-12 w-full rounded-xl border border-[#cbc7bf] bg-white px-3.5 text-base outline-none focus:border-[#106d65] focus:ring-2 focus:ring-teal-700/20";
-const socialButton = "grid h-14 w-24 place-items-center rounded-2xl border border-white bg-white/60 shadow-sm transition hover:bg-white hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700 disabled:opacity-50";
+const socialButton = "grid h-14 w-24 place-items-center rounded-2xl border border-white bg-white/60 shadow-sm transition hover:bg-white hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700 disabled:opacity-50 md:h-12 md:rounded-xl md:border-teal-900/10 md:bg-teal-50/60";
 const link = "font-medium text-[#005b54] hover:underline";
 const pipeline = [
   { stage: "Applied", count: 17, color: "bg-[#61b4ac]" },
   { stage: "Screening", count: 6, color: "bg-[#61b4ac]" },
   { stage: "Interview", count: 4, color: "bg-[#f3a460]" },
-  { stage: "Offer", count: 1, color: "bg-white" },
+  { stage: "Offer", count: 1, color: "bg-teal-900" },
 ];
 const copy = {
   login: ["Welcome back", "Log in to keep tracking your job search.", "Log in"],
@@ -44,7 +44,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
   const [title, description, submitLabel] = copy[mode];
   const showSocial = mode === "login" || mode === "register";
   const inputClass = showSocial
-    ? "h-16 w-full rounded-2xl border border-transparent bg-white px-5 text-base outline-none placeholder:text-slate-500 focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
+    ? "h-16 w-full rounded-2xl border border-transparent bg-white px-5 text-base outline-none placeholder:text-slate-500 focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 md:h-12 md:rounded-xl md:border-stone-300 md:px-3.5"
     : fields;
   const termsUrl = process.env.NEXT_PUBLIC_TERMS_URL;
   const privacyUrl = process.env.NEXT_PUBLIC_PRIVACY_URL;
@@ -125,15 +125,15 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
 
   return (
     <main data-auth-screen className="grid min-h-dvh flex-1 bg-[#f5f4f1] font-sans text-[#1b1e20] lg:grid-cols-[48fr_52fr]">
-      <aside className="flex flex-col justify-between gap-16 bg-[#1b1d1e] px-6 py-5 text-white lg:p-12">
+      <aside className="flex flex-col justify-between gap-16 bg-[#1b1d1e] px-6 py-5 text-white lg:border-r lg:border-teal-900/10 lg:bg-[#e8f2ef] lg:p-12 lg:text-teal-950">
         <div className="text-[22px]">
           <JobtrackBrand />
         </div>
         <div className="hidden max-w-[460px] lg:block">
           <p className="text-[40px] font-bold leading-[1.1] tracking-tight">Every application, in one calm place.</p>
-          <p className="mt-3 text-[#d2cec6]">Track roles, interviews, contacts and documents, from the first save to the final offer.</p>
-          <div className="mt-8 rounded-2xl border border-[#3c3f42] bg-[#252729] p-5">
-            <p className="mb-3 text-sm font-semibold text-[#d2cec6]">Pipeline <span className="sr-only">example</span></p>
+          <p className="mt-3 text-slate-600">Track roles, interviews, contacts and documents, from the first save to the final offer.</p>
+          <div className="mt-8 rounded-2xl border border-[#3c3f42] bg-[#252729] p-5 lg:border-stone-200 lg:border-t-4 lg:border-t-teal-700 lg:bg-white lg:shadow-sm">
+            <p className="mb-3 text-sm font-semibold text-teal-950">Pipeline <span className="sr-only">example</span></p>
             <ul className="space-y-3 text-sm">
               {pipeline.map(({ stage, count, color }) => (
                 <li key={stage} className="grid grid-cols-[84px_1fr_24px] items-center gap-3">
@@ -146,28 +146,28 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
           </div>
         </div>
       </aside>
-      <div className={`flex items-center justify-center px-6 py-10 sm:py-14${showSocial ? " bg-[#eff2f6]" : ""}`}>
-        <div className="w-full max-w-[400px]">
+      <div className={`flex items-center justify-center px-6 py-10 sm:py-14 md:bg-[#f5f4f1]${showSocial ? " bg-[#eff2f6]" : ""}`}>
+        <div className="w-full max-w-[400px] md:max-w-[480px] md:rounded-2xl md:border md:border-stone-200 md:border-t-4 md:border-t-teal-700 md:bg-white md:p-8 md:shadow-sm">
           {!showSocial && <Link href="/login" className={`mb-8 inline-block text-sm ${link}`}>‹ &nbsp; Back to log in</Link>}
-          <h1 className="text-[32px] font-bold leading-tight tracking-tight">{title}</h1>
+          <h1 className="text-[32px] font-bold leading-tight tracking-tight md:text-teal-950">{title}</h1>
           <p className="mb-6 mt-1 text-[#555d64]">{description}</p>
           {mode === "login" && <Suspense><CallbackMessage /></Suspense>}
           <form onSubmit={submit} className={showSocial ? "space-y-5" : "space-y-4"}>
             {mode === "register" && (
               <label className="block space-y-1.5 text-sm font-medium">
-                <span className="sr-only">Full name</span>
+                <span className="sr-only md:not-sr-only">Full name</span>
                 <input name="fullName" autoComplete="name" placeholder="Name" required className={inputClass} />
               </label>
             )}
             {mode !== "reset" && (
               <label className="block space-y-1.5 text-sm font-medium">
-                <span className={showSocial ? "sr-only" : undefined}>Email</span>
+                <span className={showSocial ? "sr-only md:not-sr-only" : undefined}>Email</span>
                 <input type="email" name="email" autoComplete="email" placeholder={showSocial ? "Email" : "you@example.com"} required className={inputClass} />
               </label>
             )}
             {mode !== "forgot" && (
               <div className="space-y-1.5">
-                <label htmlFor="auth-password" className={showSocial ? "sr-only" : "block text-sm font-medium"}>{mode === "reset" ? "New password" : "Password"}</label>
+                <label htmlFor="auth-password" className={showSocial ? "sr-only md:not-sr-only md:block md:text-sm md:font-medium" : "block text-sm font-medium"}>{mode === "reset" ? "New password" : "Password"}</label>
                 <div className="relative">
                   <input id="auth-password" name="password" type={visible ? "text" : "password"}
                     autoComplete={mode === "login" ? "current-password" : "new-password"}
@@ -192,7 +192,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
             )}
             {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
             {message && <p role="status" className="rounded-lg bg-teal-50 p-3 text-sm text-teal-900">{message}</p>}
-            <button type="submit" disabled={busy} className={`w-full bg-[#106d65] px-4 font-semibold text-white hover:bg-[#095b54] disabled:opacity-60 ${showSocial ? "min-h-16 rounded-2xl shadow-lg shadow-teal-900/15" : "min-h-12 rounded-xl"}`}>
+            <button type="submit" disabled={busy} className={`w-full bg-[#106d65] px-4 font-semibold text-white hover:bg-[#095b54] disabled:opacity-60 ${showSocial ? "min-h-16 rounded-2xl shadow-lg shadow-teal-900/15 md:min-h-12 md:rounded-xl md:shadow-none" : "min-h-12 rounded-xl"}`}>
               {busy ? "Please wait…" : submitLabel}
             </button>
           </form>
@@ -201,7 +201,7 @@ export default function AuthScreen({ mode }: { mode: Mode }) {
               <p className="mt-4 text-sm text-[#555d64]">
                 {mode === "login" ? <>New to Jobtrack? <Link href="/register" className={link}>Create an account</Link></> : <>Already have an account? <Link href="/login" className={link}>Log in</Link></>}
               </p>
-              <div role="group" aria-label="Social sign-in" className="mt-8 flex justify-center gap-4">
+              <div role="group" aria-label="Social sign-in" className="mt-8 flex justify-center gap-4 md:mt-5 md:border-t md:border-stone-200 md:pt-4">
                 <button type="button" aria-label="Continue with Google" disabled={busy} onClick={() => startOAuth("google")} className={socialButton}>
                   <GoogleIcon />
                 </button>

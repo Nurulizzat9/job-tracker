@@ -355,10 +355,10 @@ export default function Home() {
                       <li key={item.key} className={`items-center gap-3 md:rounded-xl md:border md:border-stone-200 md:px-3 md:py-2 ${index < 3 || showAllComingUp ? "flex" : "hidden md:flex"}`}>
                         <time
                           dateTime={item.date}
-                          className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-xl md:h-auto md:w-auto md:flex-row md:gap-1 md:px-3 md:py-2 ${item.color}`}
+                          className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-xl md:size-12 ${item.color}`}
                         >
-                          <span className="text-base font-semibold leading-none md:text-sm">{Number(item.date.slice(8))}</span>
-                          <span className="mt-0.5 text-xs leading-none md:mt-0 md:text-sm md:font-semibold">
+                          <span className="text-base font-semibold leading-none">{Number(item.date.slice(8))}</span>
+                          <span className="mt-0.5 text-xs leading-none">
                             {shortMonth.format(new Date(item.date + "T00:00:00Z"))}
                           </span>
                         </time>
