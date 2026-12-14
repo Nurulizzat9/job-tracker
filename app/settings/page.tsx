@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { emptyProfile, profileFields, readProfile } from "../../lib/profile";
 import { readApplicationSources, sourceCountLimit, sourceNameLimit, useApplicationSources } from "../components/application-sources";
-import { PencilIcon, TrashIcon } from "../components/icons";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { MobileMenuIcon, PencilIcon, TrashIcon } from "../components/icons";
+import { useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { readPipelineStages, stageBadges, usePipelineStages, type PipelineStage } from "../components/pipeline-stages";
 import { createClient } from "../../lib/supabase/client";
 
@@ -26,14 +26,22 @@ const csvColumns = [
 type Reminders = Record<(typeof reminderFields)[number][0], boolean> & { lead: string };
 const defaultReminders: Reminders = { interview: true, followUp: true, weekly: false, lead: "1440" };
 
-function Panel({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function Panel({ title, description, icon, children }: {
+  title: string;
+  description: string;
+  icon: ComponentProps<typeof MobileMenuIcon>["name"];
+  children: ReactNode;
+}) {
   return (
-    <section className="grid gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,5fr)] lg:gap-8">
+    <section className="grid gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 md:border-t-4 md:border-t-teal-700 md:shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-8">
       <header>
+        <span className="mb-3 hidden size-10 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+          <MobileMenuIcon name={icon} />
+        </span>
         <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-slate-600">{description}</p>
       </header>
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0 md:rounded-xl md:border md:border-teal-900/10 md:bg-teal-50/40 md:p-4">{children}</div>
     </section>
   );
 }
@@ -254,13 +262,13 @@ export default function SettingsPage() {
   return (
     <main className="w-full min-w-0 flex-1 bg-stone-100 text-slate-900 [color-scheme:light]">
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-        <h1 className="text-4xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-4xl font-semibold tracking-tight md:text-teal-950">Settings</h1>
         <p className="mt-2 text-sm text-slate-600">Your profile, pipeline and reminders</p>
         {loadError && <p role="alert" className="mt-4 text-sm text-red-700">{loadError} {!ready && <Link href="/login" className="underline">Log in</Link>}</p>}
         {!ready && !loadError && <p role="status" className="mt-4 text-sm text-slate-600">Loading settings…</p>}
 
         <div className="mt-6 grid gap-6">
-          <Panel title="Profile" description="Personal details and job search preferences.">
+          <Panel title="Profile" icon="user" description="Personal details and job search preferences.">
             <form onSubmit={(event) => void save(event, "profile")}>
               <fieldset disabled={!ready || !!busy} className="grid gap-4 sm:grid-cols-2">
                 {profileFields.map(([key, label, placeholder]) => (
@@ -276,7 +284,7 @@ export default function SettingsPage() {
             </form>
           </Panel>
 
-          <Panel title="Pipeline stages" description="Rename stages, change their order, or add a new stage. Existing applications keep their stage.">
+          <Panel title="Pipeline stages" icon="chart" description="Rename stages, change their order, or add a new stage. Existing applications keep their stage.">
             <form onSubmit={(event) => void saveStages(event)}>
               <fieldset disabled={!ready || !!busy}>
                 <ol className="divide-y divide-stone-200">
@@ -375,7 +383,7 @@ export default function SettingsPage() {
             </form>
           </Panel>
 
-          <Panel title="Sources" description="Manage the choices in the Source field. Existing applications keep their saved source.">
+          <Panel title="Sources" icon="jobs" description="Manage the choices in the Source field. Existing applications keep their saved source.">
             <form onSubmit={(event) => void saveSources(event)}>
               <fieldset disabled={!ready || !sources || !!busy} className="min-w-0">
                 {sources && !editableSources.length && <p className="text-sm text-slate-600">No sources added.</p>}
@@ -423,7 +431,7 @@ export default function SettingsPage() {
             </form>
           </Panel>
 
-          <Panel title="Reminders" description="Save your preferences for interviews and follow-ups. Notifications and emails are not sent yet.">
+          <Panel title="Reminders" icon="bell" description="Save your preferences for interviews and follow-ups. Notifications and emails are not sent yet.">
             <form onSubmit={(event) => void save(event, "reminders")}>
               <fieldset disabled={!ready || !!busy}>
                 <div className="divide-y divide-stone-200 border-b border-stone-200">
@@ -456,7 +464,7 @@ export default function SettingsPage() {
             </form>
           </Panel>
 
-          <Panel title="Your data" description="Download a copy of your applications.">
+          <Panel title="Your data" icon="download" description="Download a copy of your applications.">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
               <div><p className="text-sm font-medium">Export applications</p><p className="mt-1 text-sm text-slate-600">Download every application as a CSV file.</p></div>
               <button type="button" disabled={!ready || !!busy} onClick={() => void exportApplications()} className={secondary}>{busy === "export" ? "Exporting…" : "Export CSV"}</button>
