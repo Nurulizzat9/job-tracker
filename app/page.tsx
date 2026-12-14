@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MobileMenuIcon } from "./components/icons";
 import MobileOverview from "./components/mobile-overview";
 import ApplicationsSentChart from "./components/applications-sent-chart";
 import { isScreeningStage, screeningTime, type Screening } from "../lib/screening";
@@ -240,21 +241,25 @@ export default function Home() {
   const summaryCards = [
     {
       label: "Applications sent",
+      icon: "check" as const,
       value: sent,
       detail: `${saved} saved to apply`,
     },
     {
       label: "Active conversations",
+      icon: "jobs" as const,
       value: active.screening + active.interview + active.offer,
       detail: `${active.screening} screening · ${active.interview} interview · ${active.offer} offer`,
     },
     {
       label: "Interviews scheduled",
+      icon: "interviews" as const,
       value: interviewSummary?.count ?? "—",
       detail: interviewDetail,
     },
     {
       label: "Response rate",
+      icon: "chart" as const,
       value: responseRate,
       detail: sent ? `${replied} of ${sent} sent have replied` : "No applications sent yet",
     },
@@ -301,14 +306,17 @@ export default function Home() {
                 ]}
               />
             )}
-            <dl className="mt-6 hidden grid-cols-2 gap-4 md:grid lg:grid-cols-4">
-              {summaryCards.map(({ label, value, detail }) => (
-                <div key={label} className="min-w-0 rounded-2xl border border-stone-200 bg-white p-5">
-                  <dt className="text-sm font-medium text-slate-600">{label}</dt>
-                  <dd className="mt-2 text-4xl font-semibold leading-tight tracking-tight tabular-nums">
-                    {value}
-                    <span className="mt-2 block text-sm font-normal tracking-normal text-slate-600">{detail}</span>
-                  </dd>
+            <dl className="mt-6 hidden grid-cols-4 gap-3 md:grid xl:gap-4">
+              {summaryCards.map(({ label, icon, value, detail }) => (
+                <div key={label} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200 border-t-4 border-t-teal-700 bg-white shadow-sm">
+                  <div className="flex flex-1 flex-col px-3 pt-4 pb-3 lg:px-5">
+                    <span className={`mb-3 grid size-10 place-items-center rounded-xl ${icon === "interviews" ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-800"}`}>
+                      <MobileMenuIcon name={icon} />
+                    </span>
+                    <dt className="mb-1 text-sm font-semibold leading-tight text-slate-800">{label}</dt>
+                    <dd className="mt-auto font-sans text-4xl font-bold leading-none tracking-tight text-teal-950 tabular-nums">{value}</dd>
+                  </div>
+                  <dd className="min-h-14 border-t border-teal-900/10 bg-teal-50/60 px-3 py-2.5 text-xs text-slate-600 lg:px-5">{detail}</dd>
                 </div>
               ))}
             </dl>
