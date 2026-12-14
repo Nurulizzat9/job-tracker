@@ -64,6 +64,14 @@ export default function InterviewsPage() {
     a.interview_date.localeCompare(b.interview_date) || a.starts_at.localeCompare(b.starts_at));
   const upcoming = records.filter((item) => item.interview_date >= today && item.outcome === null);
   const past = records.filter((item) => item.interview_date < today || item.outcome !== null).reverse();
+  useEffect(() => {
+    if (!interviews || !window.location.hash.startsWith("#interview-")) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [interviews, mobileView]);
+
   const lastDay = today ? fromKey(today) : null;
   if (lastDay) lastDay.setUTCDate(lastDay.getUTCDate() + 7);
   const nextEight = lastDay ? upcoming.filter((item) => item.interview_date <= dateKey(lastDay)).length : 0;
@@ -189,7 +197,7 @@ export default function InterviewsPage() {
                       </>
                     );
                     return (
-                      <li key={item.id} className={card}>
+                      <li id={`interview-${item.id}`} key={item.id} className={`scroll-mt-4 ${card}`}>
                         <header className="flex flex-wrap items-center gap-3">
                           <time dateTime={item.interview_date} className="min-w-12 rounded-xl bg-amber-100 px-2.5 py-2 text-center text-amber-900">
                             <span className="block text-lg font-semibold leading-none">{date.getUTCDate()}</span>

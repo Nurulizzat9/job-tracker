@@ -156,10 +156,9 @@ export default function ApplicationsPage() {
                     <Link
                         href="/applications/new"
                         aria-label="Add application"
-                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#106d65] text-white hover:bg-teal-900 disabled:opacity-60 md:h-auto md:w-auto md:bg-teal-800 md:px-4 md:py-2.5 md:text-sm md:font-semibold"
+                        className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-[#106d65] text-white hover:bg-teal-900 disabled:opacity-60 md:inline-flex md:h-auto md:w-auto md:bg-teal-800 md:px-4 md:py-2.5 md:text-sm md:font-semibold"
                     >
-                        <span aria-hidden="true" className="text-2xl font-normal leading-none md:hidden">+</span>
-                        <span className="hidden md:inline">+ Add application</span>
+                        + Add application
                     </Link>
                 </div>
 

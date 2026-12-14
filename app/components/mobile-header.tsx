@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
 import { profileFields, readProfile, type Profile } from "../../lib/profile";
 import { isScreeningStage, type Screening } from "../../lib/screening";
@@ -19,9 +20,21 @@ const mobileProfileFields = [
   ...profileFields.slice(1),
 ] as const;
 
+function readSeenNotifications(storageKey: string) {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? "[]");
+    return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function MobileHeader() {
   const stages = usePipelineStages();
+  const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [readState, setReadState] = useState<{ userId: string; keys: string[] } | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [draft, setDraft] = useState<Profile | null>(null);
   const [panel, setPanel] = useState<"profile" | "notifications">("profile");
@@ -31,9 +44,22 @@ export default function MobileHeader() {
   const [notices, setNotices] = useState<Notice[] | null>(null);
   const request = useRef<AbortController | null>(null);
 
+  const storageKey = userId ? `jobtrack:read-notifications:${userId}` : null;
+  const readKeys = new Set(readState && readState.userId === userId ? readState.keys : []);
+  const unread = notices?.filter((notice) => !readKeys.has(notice.key)).length ?? 0;
+
   useEffect(() => {
     const { data: { subscription } } = createClient().auth.onAuthStateChange((_event, session) => {
       setProfile(session ? readProfile(session.user) : null);
+      const id = session?.user.id ?? null;
+      setUserId(id);
+      if (id) {
+        const keys = readSeenNotifications(`jobtrack:read-notifications:${id}`);
+        setReadState((current) => current?.userId === id ? current : { userId: id, keys });
+      } else {
+        setReadState(null);
+        setNotices(null);
+      }
     });
     return () => {
       subscription.unsubscribe();
@@ -51,16 +77,12 @@ export default function MobileHeader() {
     dialog.current?.showModal();
   }
 
-  async function openNotifications() {
-    if (dialog.current?.open) return;
-    setPanel("notifications");
-    setNotices(null);
-    setNoticeError(false);
-    dialog.current?.showModal();
-
+  const loadNotifications = useCallback(async () => {
+    if (!userId) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
+    setNoticeError(false);
     const start = malaysiaDate.format(new Date());
     const lastDay = new Date(start + "T00:00:00Z");
     lastDay.setUTCDate(lastDay.getUTCDate() + 7);
@@ -81,19 +103,20 @@ export default function MobileHeader() {
       for (const job of jobs.values()) {
         const href = `/applications/${job.id}`;
         if (job.follow_up_date && job.follow_up_date >= start && job.follow_up_date <= end) {
-          reminders.push({ key: `follow-up-${job.id}`, href, title: job.next_step?.trim() || "Follow up", detail: job.company, date: job.follow_up_date, time: null });
+          const title = job.next_step?.trim() || "Follow up";
+          reminders.push({ key: `follow-up-${job.id}-${job.follow_up_date}-${title}`, href, title, detail: job.company, date: job.follow_up_date, time: null });
         }
         const screening = job.screening as Screening | null;
         const stage = stages.find(({ value }) => value === job.status);
         if (screening && !screening.completedAt && screening.date <= end && (screening.stage === job.status || isScreeningStage(stage))) {
-          reminders.push({ key: `screening-${job.id}`, href, title: screening.kind, detail: job.company, date: screening.date, time: screening.time });
+          reminders.push({ key: `screening-${job.id}-${screening.date}-${screening.time ?? ""}-${screening.kind}-${screening.timing}`, href, title: screening.kind, detail: job.company, date: screening.date, time: screening.time });
         }
       }
       for (const interview of interviews.data ?? []) {
         const job = jobs.get(interview.application_id);
         if (!job) continue;
         reminders.push({
-          key: `interview-${interview.id}`, href: "/interviews", title: interview.round, detail: job.company,
+          key: `interview-${interview.id}-${interview.interview_date}-${interview.starts_at}-${interview.round}`, href: `/interviews#interview-${interview.id}`, title: interview.round, detail: job.company,
           date: interview.interview_date, time: interview.starts_at.slice(0, 5),
         });
       }
@@ -102,6 +125,60 @@ export default function MobileHeader() {
     } catch {
       if (!controller.signal.aborted) setNoticeError(true);
     }
+  }, [stages, userId]);
+
+  useEffect(() => {
+    if (!userId || !pathname || ["/login", "/register", "/forgot-password", "/reset-password"].includes(pathname)) return;
+    const mobileViewport = window.matchMedia("(width < 48rem)");
+
+    function refresh() {
+      if (document.visibilityState === "visible" && mobileViewport.matches) {
+        void loadNotifications();
+      }
+    }
+
+    const timer = window.setTimeout(refresh, 0);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    mobileViewport.addEventListener("change", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+      mobileViewport.removeEventListener("change", refresh);
+      request.current?.abort();
+    };
+  }, [loadNotifications, pathname, userId]);
+
+  useEffect(() => {
+    if (!storageKey || !userId) return;
+    const key = storageKey;
+    const id = userId;
+    function sync(event: StorageEvent) {
+      if (event.key === key) setReadState({ userId: id, keys: readSeenNotifications(key) });
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [storageKey, userId]);
+
+  function openNotifications() {
+    if (!userId || dialog.current?.open) return;
+    setPanel("notifications");
+    dialog.current?.showModal();
+    void loadNotifications();
+  }
+
+  function markRead(key: string) {
+    if (storageKey && userId) {
+      const keys = [...new Set([...readSeenNotifications(storageKey), ...readKeys, key])].slice(-300);
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(keys));
+      } catch {
+        // The current session can still show the updated read state.
+      }
+      setReadState({ userId, keys });
+    }
+    dialog.current?.close();
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -141,12 +218,17 @@ export default function MobileHeader() {
           <MobileMenuIcon name="user" />
         </button>
         <p className="min-w-0 flex-1 truncate text-base font-semibold">{firstName ? `Hi, ${firstName}` : "Hi there"}</p>
-        <button type="button" aria-label="Notifications" aria-haspopup="dialog"
-          className={iconButton} onClick={() => void openNotifications()}>
+        <button type="button" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} aria-haspopup="dialog"
+          className={`${iconButton} relative`} disabled={!userId} onClick={openNotifications}>
           <MobileMenuIcon name="bell" />
+          {unread > 0 && (
+            <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-700 px-1 text-[10px] font-bold text-white ring-2 ring-[#f5f4f1]">
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
         </button>
       </header>
-      <dialog ref={dialog} aria-labelledby="mobile-sheet-title" onClose={() => request.current?.abort()}
+      <dialog ref={dialog} aria-labelledby="mobile-sheet-title"
         onCancel={(event) => { if (saving) event.preventDefault(); }}
         className="mobile-sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-stone-200 bg-white px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-900 shadow-xl backdrop:bg-black/40 [color-scheme:light]">
         <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-stone-300" />
@@ -178,8 +260,11 @@ export default function MobileHeader() {
           <ul className="divide-y divide-stone-200">
             {notices.map(({ key, href, title, detail, date, time }) => (
               <li key={key}>
-                <Link href={href} className="block py-3 text-sm" onClick={() => dialog.current?.close()}>
-                  <span className="block font-semibold">{title}</span>
+                <Link href={href} className="block py-3 text-sm" onClick={() => markRead(key)}>
+                  <span className={`flex items-center gap-2 ${readKeys.has(key) ? "font-medium text-slate-600" : "font-semibold"}`}>
+                    {!readKeys.has(key) && <span className="size-2 shrink-0 rounded-full bg-red-600"><span className="sr-only">Unread</span></span>}
+                    {title}
+                  </span>
                   <span className="block text-slate-600">{detail} · {displayDate.format(new Date(date + "T00:00:00Z"))}{time && `, ${time} MYT`}</span>
                 </Link>
               </li>
