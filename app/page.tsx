@@ -321,14 +321,22 @@ export default function Home() {
               ))}
             </dl>
 
-            <div className="mt-4 grid items-start gap-4 md:mt-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="mt-4 grid items-start gap-4 md:mt-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-stretch">
               <section
                 id="coming-up"
                 aria-labelledby="coming-up-heading"
-                className="min-w-0 scroll-mt-4 rounded-[22px] border border-[#dfddd7] bg-white p-4 md:border-stone-200 md:p-6 lg:col-start-2 lg:row-start-1"
+                className="min-w-0 scroll-mt-4 rounded-[22px] border border-[#dfddd7] bg-white p-4 md:col-start-2 md:row-start-1 md:rounded-2xl md:border-stone-200 md:border-t-4 md:border-t-teal-700 md:p-5 md:shadow-sm"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h2 id="coming-up-heading" className="text-lg font-semibold">Coming up</h2>
+                  <div className="flex items-center gap-3">
+                    <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+                      <MobileMenuIcon name="interviews" />
+                    </span>
+                    <div>
+                      <h2 id="coming-up-heading" className="text-lg font-semibold">Coming up</h2>
+                      <p className="hidden text-xs text-slate-600 md:block">Next 8 days and overdue screenings</p>
+                    </div>
+                  </div>
                   {comingUp.length > 3 && (
                     <button type="button" aria-expanded={showAllComingUp} aria-controls="overview-upcoming-items"
                       onClick={() => setShowAllComingUp(!showAllComingUp)} className="min-h-10 text-sm font-medium text-teal-800 md:hidden">
@@ -336,7 +344,6 @@ export default function Home() {
                     </button>
                   )}
                 </div>
-                <p className="mt-1 hidden text-sm text-slate-600 md:block">Next 8 days and overdue screenings</p>
 
                 {comingUp.length === 0 ? (
                   <p className="mt-4 text-sm text-slate-600">
@@ -345,7 +352,7 @@ export default function Home() {
                 ) : (
                   <ul id="overview-upcoming-items" className="mt-4 space-y-3 md:space-y-4">
                     {comingUp.map((item, index) => (
-                      <li key={item.key} className={`items-center gap-3 ${index < 3 || showAllComingUp ? "flex" : "hidden md:flex"}`}>
+                      <li key={item.key} className={`items-center gap-3 md:rounded-xl md:border md:border-stone-200 md:px-3 md:py-2 ${index < 3 || showAllComingUp ? "flex" : "hidden md:flex"}`}>
                         <time
                           dateTime={item.date}
                           className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-xl md:h-auto md:w-auto md:flex-row md:gap-1 md:px-3 md:py-2 ${item.color}`}
@@ -356,7 +363,7 @@ export default function Home() {
                           </span>
                         </time>
 
-                        <div>
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
                           <Link href={item.href} className="text-sm font-semibold hover:underline">{item.name}</Link>
                           <p className="text-sm text-slate-600">{item.detail}</p>
                         </div>
@@ -381,16 +388,19 @@ export default function Home() {
 
               <section
                 aria-labelledby="pipeline-heading"
-                className="min-w-0 rounded-2xl border border-[#dfddd7] bg-white p-4 md:border-stone-200 md:p-6 lg:col-start-1 lg:row-start-1"
+                className="min-w-0 rounded-2xl border border-[#dfddd7] bg-white p-4 md:col-start-1 md:row-start-1 md:border-stone-200 md:border-t-4 md:border-t-teal-700 md:p-5 md:shadow-sm"
               >
-                <h2 id="pipeline-heading" className="text-lg font-semibold">
-                  Pipeline
-                </h2>
-                <p className="mt-1 hidden text-sm text-slate-600 md:block">
-                  Where every application stands right now
-                </p>
+                <div className="flex items-center gap-3">
+                  <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+                    <MobileMenuIcon name="chart" />
+                  </span>
+                  <div>
+                    <h2 id="pipeline-heading" className="text-lg font-semibold">Pipeline</h2>
+                    <p className="hidden text-xs text-slate-600 md:block">Where every application stands right now</p>
+                  </div>
+                </div>
 
-                <ul className="mt-5 space-y-3">
+                <ul className="mt-5 space-y-3 md:rounded-xl md:border md:border-teal-900/10 md:bg-teal-50/50 md:p-3">
                   {pipeline.map(({ status, label, color, count }) => (
                     <li
                       key={status}
