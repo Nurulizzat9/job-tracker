@@ -9,7 +9,6 @@ const tabs = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/applications", label: "Jobs", icon: "jobs" },
   { href: "/interviews", label: "Interviews", icon: "interviews" },
-  { href: "/contacts", label: "Contacts", icon: "contacts" },
   { href: "/more", label: "More", icon: "more" },
 ] as const;
 
@@ -34,16 +33,19 @@ function Tabs({ pathname }: { pathname: string | null }) {
   }
 
   return (
-    <div className="mx-auto grid max-w-xl grid-cols-[minmax(0,1fr)_3.25rem_minmax(0,1fr)] items-center px-1 py-1">
-      <div className="grid min-w-0 grid-cols-2">{tabs.slice(0, 2).map(renderTab)}</div>
+    <div className="mx-auto grid max-w-xl grid-cols-5 items-center px-1 py-1">
+      {tabs.slice(0, 2).map(renderTab)}
       <Link href="/applications/new" aria-label="Add application"
         aria-current={pathname === "/applications/new" ? "page" : undefined}
-        className="grid size-[52px] -translate-y-3 place-items-center rounded-full bg-[#106d65] text-white shadow-md ring-4 ring-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-7">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        className="group relative flex min-h-[54px] min-w-0 flex-col items-center justify-end rounded-lg pb-1 text-[11px] font-semibold leading-4 text-[#0c544e] focus-visible:outline-2 focus-visible:outline-teal-700">
+        <span className="absolute -top-3 grid size-[48px] place-items-center rounded-full bg-[#106d65] text-white shadow-md ring-4 ring-white group-hover:bg-teal-900">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-7">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </span>
+        Add
       </Link>
-      <div className="grid min-w-0 grid-cols-3">{tabs.slice(2).map(renderTab)}</div>
+      {tabs.slice(2).map(renderTab)}
     </div>
   );
 }
