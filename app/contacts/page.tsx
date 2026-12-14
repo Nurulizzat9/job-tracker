@@ -224,26 +224,26 @@ export default function ContactsPage() {
                     </button>
                 </header>
 
-                <div className="mt-4 flex min-w-0 flex-col gap-2 md:mt-6 md:flex-row md:flex-wrap md:items-center">
+                <div className="mt-4 flex min-w-0 flex-col gap-2 md:mt-6 md:flex-row md:flex-wrap md:items-center md:gap-3 md:rounded-2xl md:border md:border-stone-200 md:border-t-4 md:border-t-teal-700 md:bg-white md:p-4 md:shadow-sm">
                     <input
                         type="search"
                         aria-label="Search name or company"
                         placeholder="Search name or company"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base md:w-64 md:text-sm"
+                        className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-teal-700 md:w-64 md:text-sm"
                     />
 
-                    <div role="group" aria-label="Filter contacts by relationship" className="flex min-w-0 gap-2 overflow-x-auto py-1 md:flex-wrap md:overflow-visible md:py-0">
+                    <div role="group" aria-label="Filter contacts by relationship" className="flex min-w-0 gap-2 overflow-x-auto py-1 md:flex-wrap md:gap-1 md:overflow-visible md:rounded-xl md:bg-teal-50 md:p-1">
                         {filters.map(({ value, label }) => (
                             <button
                                 key={value}
                                 type="button"
                                 aria-pressed={filter === value}
                                 onClick={() => setFilter(value)}
-                                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2.5 text-sm font-medium md:rounded-xl ${filter === value
-                                    ? "border-slate-900 bg-slate-900 text-white"
-                                    : "border-stone-300 bg-white hover:bg-stone-50"
+                                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2.5 text-sm font-medium md:rounded-lg md:border-transparent md:py-2 ${filter === value
+                                    ? "border-slate-900 bg-slate-900 text-white md:bg-teal-800"
+                                    : "border-stone-300 bg-white hover:bg-stone-50 md:bg-transparent md:hover:bg-white"
                                     }`}
                             >
                                 {label} {value === "All"
@@ -274,7 +274,7 @@ export default function ContactsPage() {
                             const due = contact.follow_up_date && contact.follow_up_date <= today;
 
                             return (
-                                <li key={contact.id} className="min-w-0 md:rounded-2xl md:border md:border-stone-200 md:bg-white md:p-5">
+                                <li key={contact.id} className="min-w-0 md:rounded-2xl md:border md:border-stone-200 md:border-t-4 md:border-t-teal-700 md:bg-white md:p-5 md:shadow-sm">
                                     <details className="md:hidden">
                                         <summary className="flex min-h-[68px] cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
                                             <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold ${color}`}>{initials}</span>
@@ -313,7 +313,7 @@ export default function ContactsPage() {
                                                 disabled={deletingId === contact.id}
                                                 aria-label={`Edit ${contact.full_name}`}
                                                 title="Edit contact"
-                                                className="grid size-9 place-items-center rounded-lg text-slate-600 hover:bg-teal-50 hover:text-teal-800 disabled:opacity-50"
+                                                className="grid size-9 place-items-center rounded-lg border border-teal-900/10 bg-teal-50 text-teal-800 hover:bg-teal-100 disabled:opacity-50"
                                             >
                                                 <PencilIcon />
                                             </button>
@@ -323,7 +323,7 @@ export default function ContactsPage() {
                                                 disabled={deletingId !== null}
                                                 aria-label={`Delete ${contact.full_name}`}
                                                 title="Delete contact"
-                                                className="grid size-9 place-items-center rounded-lg text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                                className="grid size-9 place-items-center rounded-lg border border-red-100 bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50"
                                             >
                                                 <TrashIcon />
                                             </button>
@@ -336,7 +336,7 @@ export default function ContactsPage() {
                                         </span>
                                     )}
 
-                                    <dl className="mt-4 space-y-2 border-t border-stone-200 pt-3 text-sm">
+                                    <dl className="mt-4 space-y-2 rounded-xl border border-teal-900/10 bg-teal-50/50 p-3 text-sm">
                                         <div className="flex justify-between gap-3">
                                             <dt className="shrink-0 text-slate-600">For</dt>
                                             <dd className="min-w-0 break-words text-right">
@@ -353,7 +353,7 @@ export default function ContactsPage() {
                                         </div>
                                         <div className="flex justify-between gap-3">
                                             <dt className="text-slate-600">Follow up</dt>
-                                            <dd>{formatDate(contact.follow_up_date)}</dd>
+                                            <dd className={due ? "rounded-full bg-amber-100 px-2 font-medium text-amber-900" : ""}>{formatDate(contact.follow_up_date)}</dd>
                                         </div>
                                     </dl>
 
