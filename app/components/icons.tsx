@@ -62,6 +62,7 @@ export function AppleIcon() {
 
 const mobileMenuPaths = {
     check: "m6 12 4 4 8-8",
+    download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
     message: "M4 4h16v12H9l-5 4V4Z",
     chart: "M5 20V9m7 11V4m7 16v-7",
     user: "M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",

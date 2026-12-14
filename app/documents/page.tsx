@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { EyeIcon, TrashIcon } from "../components/icons";
+import { EyeIcon, MobileMenuIcon, TrashIcon } from "../components/icons";
 import { categories, deleteDocument, downloadDocument, getDocumentViewUrl, listDocuments, uploadDocument, type Category, type DocumentRecord } from "../../lib/documents/library";
 
-const card = "rounded-2xl border border-stone-200 bg-white";
+const card = "rounded-2xl border border-stone-200 bg-white md:border-t-4 md:border-t-teal-700 md:shadow-sm";
+const fileButton = "inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-stone-300 focus-visible:outline-2 focus-visible:outline-teal-700 disabled:opacity-50";
 const field = "rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm";
 const primary = "rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50";
 const labels: Record<Category, string> = { Resume: "Resumes", "Cover letter": "Cover letters", Portfolio: "Portfolio", Certificate: "Certificates" };
@@ -143,20 +144,26 @@ export default function DocumentsPage() {
         <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {categories.map((item) => (
             <div key={item} className={`${card} p-4 sm:p-5`}>
+              <span className="mb-2 hidden size-9 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+                <MobileMenuIcon name="documents" />
+              </span>
               <dt className="text-sm font-medium text-slate-600">{labels[item]}</dt>
-              <dd className="mt-1 text-3xl font-semibold tabular-nums">{documents ? records.filter((document) => document.category === item).length : "—"}</dd>
+              <dd className="mt-1 text-3xl font-semibold tabular-nums md:font-bold md:text-teal-950">{documents ? records.filter((document) => document.category === item).length : "—"}</dd>
             </div>
           ))}
         </dl>
 
-        <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="mt-6 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
           <section aria-labelledby="files-title" className={`${card} min-w-0 p-4 sm:p-5`}>
             <header className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="files-title" className="text-lg font-semibold">All files</h2>
+              <div className="flex items-center gap-3">
+                <span className="hidden size-10 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid"><MobileMenuIcon name="documents" /></span>
+                <h2 id="files-title" className="text-lg font-semibold">All files</h2>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <input type="search" aria-label="Search files" placeholder="Search files" value={search}
                   onChange={(event) => setSearch(event.target.value)} className={`w-full sm:w-44 ${field}`} />
-                <div role="group" aria-label="Filter by document type" className="flex flex-wrap gap-2">
+                <div role="group" aria-label="Filter by document type" className="flex flex-wrap gap-2 md:gap-1 md:rounded-xl md:bg-teal-50 md:p-1">
                   {([
                     { value: "All", label: "All" },
                     { value: "Resume", label: "Resumes" },
@@ -167,10 +174,10 @@ export default function DocumentsPage() {
                       type="button"
                       aria-pressed={filter === value}
                       onClick={() => setFilter(value)}
-                      className={`rounded-xl border px-3 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-teal-700 ${
+                      className={`rounded-xl border px-3 py-2.5 text-sm font-medium md:rounded-lg md:border-transparent md:py-2 focus-visible:outline-2 focus-visible:outline-teal-700 ${
                         filter === value
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-stone-300 bg-white text-slate-900 hover:bg-stone-50"
+                          ? "border-slate-900 bg-slate-900 text-white md:bg-teal-800"
+                          : "border-stone-300 bg-white text-slate-900 hover:bg-stone-50 md:bg-transparent md:hover:bg-white"
                       }`}
                     >
                       {label}
@@ -193,7 +200,7 @@ export default function DocumentsPage() {
               <div className="mt-4 overflow-x-auto rounded-xl border border-stone-200">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <caption className="sr-only">Uploaded documents</caption>
-                  <thead className="bg-stone-50 text-xs uppercase text-slate-600">
+                  <thead className="bg-stone-50 text-xs uppercase text-slate-600 md:bg-teal-50 md:text-teal-900">
                     <tr>{["Name", "Type", "Used in", "Updated", "Size", "Action"].map((heading) => (
                       <th key={heading} scope="col" className="px-3 py-3">{heading}</th>
                     ))}</tr>
@@ -203,7 +210,7 @@ export default function DocumentsPage() {
                       const pdf = document.name.toLowerCase().endsWith(".pdf");
                       const usedIn = document.application_documents.length;
                       return (
-                        <tr key={document.id} className="hover:bg-stone-50">
+                        <tr key={document.id} className="hover:bg-stone-50 md:hover:bg-teal-50/50">
                           <th scope="row" className="px-3 py-3 font-medium">
                             <button type="button" onClick={() => void download(document)} aria-label={`Download ${document.name}`}
                               className="flex items-center gap-2.5 text-left hover:text-teal-800 hover:underline">
@@ -221,12 +228,17 @@ export default function DocumentsPage() {
                             <div className="flex items-center gap-1.5">
                               <button type="button" onClick={() => void view(document)} disabled={deletingId === document.id}
                                 aria-label={`View ${document.name}`} title="View"
-                                className="inline-flex size-9 items-center justify-center rounded-lg border border-stone-300 text-slate-700 hover:bg-teal-50 hover:text-teal-800 disabled:opacity-50">
+                                className={`${fileButton} text-slate-700 hover:bg-teal-50 hover:text-teal-800 md:border-teal-900/15 md:bg-teal-50 md:text-teal-800 md:hover:bg-teal-100`}>
                                 <EyeIcon />
+                              </button>
+                              <button type="button" onClick={() => void download(document)} disabled={deletingId === document.id}
+                                aria-label={`Download file ${document.name}`} title="Download"
+                                className={`${fileButton} hidden border-teal-900/15 bg-teal-50 text-teal-800 hover:bg-teal-100 md:inline-flex`}>
+                                <MobileMenuIcon name="download" />
                               </button>
                               <button type="button" onClick={() => void remove(document)} disabled={deletingId !== null}
                                 aria-label={`Delete ${document.name}`} title="Delete"
-                                className="inline-flex size-9 items-center justify-center rounded-lg border border-stone-300 text-red-700 hover:bg-red-50 disabled:opacity-50">
+                                className={`${fileButton} text-red-700 hover:bg-red-50 md:border-red-100 md:bg-red-50 md:hover:bg-red-100`}>
                                 <TrashIcon />
                               </button>
                             </div>
@@ -247,7 +259,7 @@ export default function DocumentsPage() {
                 onDragOver={(event) => { event.preventDefault(); if (!uploading) setDragging(true); }}
                 onDragLeave={() => setDragging(false)}
                 onDrop={(event) => { event.preventDefault(); setDragging(false); if (!uploading) chooseFile(event.dataTransfer.files[0] ?? null); }}
-                className={`rounded-xl border-2 border-dashed px-3 py-8 text-center ${dragging ? "border-teal-700 bg-teal-50" : "border-stone-300"}`}
+                className={`rounded-xl border-2 border-dashed px-3 py-8 text-center ${dragging ? "border-teal-700 bg-teal-50" : "border-stone-300 md:border-teal-900/20 md:bg-teal-50/50"}`}
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3 size-7 text-teal-800">
                   <path d="M12 16V3m-5 5 5-5 5 5M4 20h16" />
@@ -279,7 +291,7 @@ export default function DocumentsPage() {
                   <p id="document-type-hint" className="text-sm text-slate-600">
                     The type is suggested from the file name. Change it if needed.
                   </p>
-                  <button type="submit" disabled={uploading} className={`w-full text-left ${primary}`}>{uploading ? "Uploading…" : "Upload"}</button>
+                  <button type="submit" disabled={uploading} className={`w-full text-left ${primary} md:text-center`}>{uploading ? "Uploading…" : "Upload"}</button>
                 </>
               )}
               {message && <p role="status" className="text-sm text-teal-800">{message}</p>}
