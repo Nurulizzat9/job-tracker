@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MobileMenuIcon, PencilIcon } from "../../components/icons";
 import ScreeningForm from "../../components/screening-form";
 import { isScreeningStage, screeningTime, type Screening } from "../../../lib/screening";
 import { stageBadges, usePipelineStages } from "../../components/pipeline-stages";
@@ -58,10 +59,21 @@ function safeJobLink(value: string | null) {
   }
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+const detailPanel = "min-w-0 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 md:border-t-4 md:border-t-teal-700 md:shadow-sm";
+
+function Card({ title, icon, children }: {
+  title: string;
+  icon: "message" | "interviews" | "chart" | "contacts" | "documents";
+  children: ReactNode;
+}) {
   return (
-    <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
-      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
+    <section className={detailPanel}>
+      <div className="mb-4 flex items-center gap-3">
+        <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+          <MobileMenuIcon name={icon} />
+        </span>
+        <h2 className="text-lg font-semibold">{title}</h2>
+      </div>
       {children}
     </section>
   );
@@ -243,7 +255,7 @@ function ApplicationDetails({ id }: { id: string }) {
         <span aria-current="page">{application.title}, {application.company}</span>
       </nav>
 
-      <header className="mt-3 flex flex-col gap-4 md:mt-4 md:flex-row md:items-end md:justify-between">
+      <header className="mt-3 flex flex-col gap-4 md:mt-4 md:flex-row md:items-center md:justify-between md:rounded-2xl md:border md:border-stone-200 md:border-t-4 md:border-t-teal-700 md:bg-white md:p-5 md:shadow-sm">
         <div className="min-w-0">
           <h1 className="break-words text-[26px] font-bold leading-tight tracking-tight md:text-4xl md:font-semibold">{application.title}</h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
@@ -258,7 +270,10 @@ function ApplicationDetails({ id }: { id: string }) {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0 md:flex-wrap">
-          <Link href={`/applications/${id}/edit`} className={`${outline} min-h-12 md:min-h-0 ${isRejected ? "max-md:col-span-2" : ""}`}>Edit</Link>
+          <Link href={`/applications/${id}/edit`} className={`${outline} min-h-12 md:min-h-0 ${isRejected ? "max-md:col-span-2" : ""}`}>
+            <span className="mr-2 hidden text-teal-800 md:inline-flex"><PencilIcon /></span>
+            Edit
+          </Link>
           {!isRejected && (
             <button
               type="button"
@@ -353,7 +368,7 @@ function ApplicationDetails({ id }: { id: string }) {
         ref={stageList}
         tabIndex={0}
         aria-label="Application stage"
-        className="mt-2 flex min-w-0 snap-x snap-proximity gap-1 overflow-x-auto rounded-2xl border border-stone-200 bg-white p-2 scroll-px-2 focus-visible:outline-2 focus-visible:outline-teal-700 md:mt-6 md:grid md:grid-cols-3 md:overflow-visible md:p-3 lg:grid-cols-5"
+        className="mt-2 flex min-w-0 snap-x snap-proximity gap-1 overflow-x-auto rounded-2xl border border-stone-200 bg-white p-2 scroll-px-2 focus-visible:outline-2 focus-visible:outline-teal-700 md:mt-6 md:grid md:grid-cols-3 md:gap-2 md:overflow-visible md:border-t-4 md:border-t-teal-700 md:p-3 md:shadow-sm lg:grid-cols-5"
       >
         {pipeline.map((stage, index) => {
           const current = stage.value === (terminalStage?.value ?? application.status);
@@ -375,7 +390,7 @@ function ApplicationDetails({ id }: { id: string }) {
               key={stage.value}
               aria-current={current ? "step" : undefined}
               className={`flex min-w-0 items-center gap-2.5 rounded-xl px-2 py-2.5 max-md:w-[8.75rem] max-md:shrink-0 max-md:snap-start md:px-3 ${
-                current ? "bg-amber-50" : ""
+                current ? "bg-amber-50 md:ring-1 md:ring-inset md:ring-amber-200" : "md:bg-stone-50"
               }`}
             >
               <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 ${
@@ -400,12 +415,17 @@ function ApplicationDetails({ id }: { id: string }) {
 
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-5">
         <div className="grid min-w-0 gap-4">
-          <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+          <section className={detailPanel}>
             <header className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
-              <h2 className="text-lg font-semibold">Job spec</h2>
+              <div className="flex items-center gap-3">
+                <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+                  <MobileMenuIcon name="jobs" />
+                </span>
+                <h2 className="text-lg font-semibold">Job spec</h2>
+              </div>
               {jobLink && <a href={jobLink} target="_blank" rel="noopener noreferrer" className={outline}>View original posting</a>}
             </header>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-5 text-sm xl:grid-cols-3">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-5 text-sm md:rounded-xl md:border md:border-teal-900/10 md:bg-teal-50/50 md:p-4 xl:grid-cols-3">
               {[
                 ["Employment", application.employment_type],
                 ["Level", application.experience_level],
@@ -434,7 +454,7 @@ function ApplicationDetails({ id }: { id: string }) {
             </div>
           </section>
 
-          <Card title="Notes">
+          <Card title="Notes" icon="message">
             {application.notes && <p className="mb-4 whitespace-pre-wrap break-words rounded-xl bg-stone-50 p-4 text-sm leading-relaxed">{application.notes}</p>}
             <form onSubmit={saveNote}>
               <label className="block text-xs font-semibold uppercase text-slate-600">
@@ -447,7 +467,7 @@ function ApplicationDetails({ id }: { id: string }) {
         </div>
 
         <aside aria-label="Application activity" className="grid min-w-0 gap-4">
-          <Card title="Next up">
+          <Card title="Next up" icon="interviews">
             {!application.is_closed && atScreening && !screening && (
               <button type="button" disabled={isSaving} className={outline}
                 onClick={() => { setSaveError(""); setScreeningFormOpen(true); }}>
@@ -491,9 +511,9 @@ function ApplicationDetails({ id }: { id: string }) {
             )}
           </Card>
 
-          <Card title="Timeline">
+          <Card title="Timeline" icon="chart">
             {timeline.length ? (
-              <ol className="pl-6">
+              <ol className="pl-6 md:rounded-xl md:border md:border-teal-900/10 md:bg-teal-50/40 md:py-4 md:pr-4 md:pl-9">
                 {timeline.map((event, index) => (
                   <li key={event.key} className="relative pb-4 text-sm last:pb-0">
                     {index < timeline.length - 1 && (
@@ -514,10 +534,10 @@ function ApplicationDetails({ id }: { id: string }) {
             ) : <p className="text-sm text-slate-600">No timeline events yet.</p>}
           </Card>
 
-          <Card title="Contact">
+          <Card title="Contact" icon="contacts">
             <ApplicationContacts applicationId={id} />
           </Card>
-          <Card title="Documents">
+          <Card title="Documents" icon="documents">
             <ApplicationDocuments applicationId={id} />
           </Card>
         </aside>
