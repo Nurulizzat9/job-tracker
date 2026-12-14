@@ -7,7 +7,7 @@ import { stageBadges, usePipelineStages } from "../../components/pipeline-stages
 import ApplicationContacts from "../../components/application-contacts";
 import ApplicationDocuments from "../../components/application-documents";
 import { useParams } from "next/navigation";
-import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "../../../lib/supabase/client";
 
 const closedStage = { value: "Closed", label: "Closed", badge: "bg-stone-200 text-stone-800" };
@@ -69,8 +69,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 export default function ApplicationDetailsPage() {
   return (
-    <main className="w-full min-w-0 flex-1 bg-stone-100 text-slate-900 [color-scheme:light]">
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
+    <main className="w-full min-w-0 flex-1 bg-[#f5f4f1] text-slate-900 [color-scheme:light] md:bg-stone-100">
+      <div className="mx-auto max-w-7xl px-4 py-5 md:px-8 md:py-8">
         <Suspense fallback={<p className="text-sm text-slate-600">Loading application…</p>}>
           <ApplicationDetailsRoute />
         </Suspense>
@@ -99,6 +99,30 @@ function ApplicationDetails({ id }: { id: string }) {
   const [isSaving, setIsSaving] = useState(false);
   const [screeningFormOpen, setScreeningFormOpen] = useState(false);
   const [note, setNote] = useState("");
+  const stageList = useRef<HTMLOListElement>(null);
+  const displayedStage = application?.status === "Ditolak" ? "Ditolak"
+    : application?.is_closed ? "Closed" : application?.status;
+
+  useEffect(() => {
+    if (!displayedStage) return;
+    const mobile = window.matchMedia("(width < 48rem)");
+
+    function showCurrentStage() {
+      const list = stageList.current;
+      const current = list?.querySelector<HTMLElement>('[aria-current="step"]');
+      if (!mobile.matches || !list || !current) return;
+
+      const viewport = list.getBoundingClientRect();
+      const step = current.getBoundingClientRect();
+      if (step.left >= viewport.left && step.right <= viewport.right) return;
+
+      list.scrollTo({ left: list.scrollLeft + step.left - viewport.left - (viewport.width - step.width) / 2 });
+    }
+
+    showCurrentStage();
+    mobile.addEventListener("change", showCurrentStage);
+    return () => mobile.removeEventListener("change", showCurrentStage);
+  }, [displayedStage, configuredStages]);
 
   useEffect(() => {
     let cancelled = false;
@@ -219,9 +243,9 @@ function ApplicationDetails({ id }: { id: string }) {
         <span aria-current="page">{application.title}, {application.company}</span>
       </nav>
 
-      <header className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mt-3 flex flex-col gap-4 md:mt-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{application.title}</h1>
+          <h1 className="break-words text-[26px] font-bold leading-tight tracking-tight md:text-4xl md:font-semibold">{application.title}</h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
             <p className="break-words text-slate-600">{[application.company, application.location, application.work_type].filter(Boolean).join(" · ")}</p>
             {currentStage && (
@@ -233,8 +257,8 @@ function ApplicationDetails({ id }: { id: string }) {
             {application.is_closed && <span className="text-slate-600">Closed</span>}
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Link href={`/applications/${id}/edit`} className={outline}>Edit</Link>
+        <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0 md:flex-wrap">
+          <Link href={`/applications/${id}/edit`} className={`${outline} min-h-12 md:min-h-0 ${isRejected ? "max-md:col-span-2" : ""}`}>Edit</Link>
           {!isRejected && (
             <button
               type="button"
@@ -248,7 +272,7 @@ function ApplicationDetails({ id }: { id: string }) {
                   isClosed: application.is_closed,
                 });
               }}
-              className={outline}
+              className={`${outline} min-h-12 md:min-h-0`}
             >
               {application.is_closed ? "Reopen" : "Close"}
             </button>
@@ -263,7 +287,7 @@ function ApplicationDetails({ id }: { id: string }) {
               if (!window.confirm(`Move this application to ${nextStage.label}?`)) return;
 
               void save({ status: nextStage.value }, { status: application.status, isClosed: false });
-            }} className={primary}>
+            }} className={`${primary} min-h-12 [overflow-wrap:anywhere] max-md:col-span-2 md:min-h-0`}>
               Move to {nextStage.label}
             </button>
           )}
@@ -321,11 +345,15 @@ function ApplicationDetails({ id }: { id: string }) {
 
       {saveError && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{saveError}</p>}
 
+      <div className="mt-5 flex items-center justify-between gap-3 md:hidden">
+        <h2 className="text-sm font-semibold">Application stage</h2>
+        <span aria-hidden="true" className="text-xs text-slate-600">Swipe to see stages</span>
+      </div>
       <ol
+        ref={stageList}
+        tabIndex={0}
         aria-label="Application stage"
-        className={`mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-stone-200 bg-white p-2 sm:p-3 ${
-          "sm:grid-cols-3 lg:grid-cols-5"
-        }`}
+        className="mt-2 flex min-w-0 snap-x snap-proximity gap-1 overflow-x-auto rounded-2xl border border-stone-200 bg-white p-2 scroll-px-2 focus-visible:outline-2 focus-visible:outline-teal-700 md:mt-6 md:grid md:grid-cols-3 md:overflow-visible md:p-3 lg:grid-cols-5"
       >
         {pipeline.map((stage, index) => {
           const current = stage.value === (terminalStage?.value ?? application.status);
@@ -346,7 +374,7 @@ function ApplicationDetails({ id }: { id: string }) {
             <li
               key={stage.value}
               aria-current={current ? "step" : undefined}
-              className={`flex min-w-0 items-center gap-2.5 rounded-xl px-2 py-2.5 sm:px-3 ${
+              className={`flex min-w-0 items-center gap-2.5 rounded-xl px-2 py-2.5 max-md:w-[8.75rem] max-md:shrink-0 max-md:snap-start md:px-3 ${
                 current ? "bg-amber-50" : ""
               }`}
             >
@@ -354,7 +382,7 @@ function ApplicationDetails({ id }: { id: string }) {
                 done ? "border-teal-800 bg-teal-800 text-white" : current ? "border-amber-700 text-amber-700" : "border-stone-300"
               }`}>{done ? "✓" : current ? <span className="size-2 rounded-full bg-current" /> : null}</span>
               <div>
-                <p className="text-sm font-semibold">{stage.label}</p>
+                <p className="text-sm font-semibold [overflow-wrap:anywhere]">{stage.label}</p>
                 <p className={`mt-0.5 text-xs ${current ? "font-medium text-amber-900" : "text-slate-600"}`}>
                   {pending ? "Not Yet" : appliedDate ? (
                     <time dateTime={appliedDate}>{formatDate(appliedDate)}</time>
