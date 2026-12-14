@@ -55,25 +55,23 @@ export default function MobileOverview({ active, date, metrics }: { active: numb
       </div>
       <ul ref={carousel} onScroll={updateIndicator} aria-label="Overview metrics" tabIndex={0}
         className="relative -mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 scroll-px-4 [scrollbar-width:none] after:w-[8%] after:shrink-0 [&::-webkit-scrollbar]:hidden">
-        {metrics.map(({ title, caption, value, icon, details }, index) => (
-          <li key={title} className={`w-[90%] shrink-0 snap-start rounded-[22px] bg-[#171a1b] p-5 text-white shadow-lg ${index === 0
-            ? "bg-[radial-gradient(ellipse_at_bottom_right,#aa8121_0%,transparent_60%)]"
-            : index === 1 ? "bg-[radial-gradient(ellipse_at_bottom_right,#176d63_0%,transparent_65%)]" : "bg-[radial-gradient(ellipse_at_bottom_right,#36507a_0%,transparent_65%)]"}`}>
-            <div className="flex items-center gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#66b5ad] text-[#152b2a]">
+        {metrics.map(({ title, caption, value, icon, details }) => (
+          <li key={title} className="w-[90%] shrink-0 snap-start overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+            <div className="flex items-start justify-between gap-3 border-t-4 border-teal-700 px-4 pt-4 pb-3">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold leading-tight text-slate-800">{title}</h2>
+                <p className="mt-1 text-xs text-slate-600">{caption}</p>
+                <p className="mt-2 font-sans text-[2.5rem] font-bold leading-none tracking-tight text-teal-950 tabular-nums">{value}</p>
+              </div>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${icon === "interviews" ? "bg-amber-50 text-amber-900" : "bg-teal-50 text-teal-800"}`}>
                 <MobileMenuIcon name={icon} />
               </span>
-              <div className="min-w-0">
-                <h2 className="font-bold leading-tight">{title}</h2>
-                <p className="mt-0.5 text-sm text-white/75">{caption}</p>
-              </div>
             </div>
-            <p className="my-3.5 font-sans text-5xl font-bold leading-none tracking-tight tabular-nums">{value}</p>
-            <dl className="grid grid-cols-2 divide-x divide-white/20">
+            <dl className="grid grid-cols-2 divide-x divide-teal-900/10 border-t border-teal-900/10 bg-teal-50/60 px-4 py-2.5">
               {details.map(({ label, value }) => (
                 <div key={label} className="min-w-0 first:pr-2 last:pl-3">
-                  <dt className="text-xs text-white/80">{label}</dt>
-                  <dd className="mt-0.5 text-sm font-bold [overflow-wrap:anywhere]">{value}</dd>
+                  <dt className="text-xs text-slate-600">{label}</dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-teal-950 [overflow-wrap:anywhere]">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -84,7 +82,7 @@ export default function MobileOverview({ active, date, metrics }: { active: numb
         {metrics.map(({ title }, index) => (
           <button key={title} type="button" aria-label={title} aria-pressed={selected === index} onClick={() => scrollToCard(index)}
             className="grid h-6 min-w-5 place-items-center rounded-full px-1 focus-visible:outline-2 focus-visible:outline-teal-700">
-            <span className={`h-1.5 rounded-full ${selected === index ? "w-6 bg-[#171a1b]" : "w-1.5 bg-stone-300"}`} />
+            <span className={`h-1.5 rounded-full ${selected === index ? "w-6 bg-teal-700" : "w-1.5 bg-stone-300"}`} />
           </button>
         ))}
       </div>
