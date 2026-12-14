@@ -29,7 +29,7 @@ function readSeenNotifications(storageKey: string) {
   }
 }
 
-export default function MobileHeader() {
+export default function AccountControls() {
   const stages = usePipelineStages();
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -129,10 +129,8 @@ export default function MobileHeader() {
 
   useEffect(() => {
     if (!userId || !pathname || ["/login", "/register", "/forgot-password", "/reset-password"].includes(pathname)) return;
-    const mobileViewport = window.matchMedia("(width < 48rem)");
-
     function refresh() {
-      if (document.visibilityState === "visible" && mobileViewport.matches) {
+      if (document.visibilityState === "visible") {
         void loadNotifications();
       }
     }
@@ -140,12 +138,10 @@ export default function MobileHeader() {
     const timer = window.setTimeout(refresh, 0);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);
-    mobileViewport.addEventListener("change", refresh);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("focus", refresh);
-      mobileViewport.removeEventListener("change", refresh);
       request.current?.abort();
     };
   }, [loadNotifications, pathname, userId]);
@@ -212,14 +208,14 @@ export default function MobileHeader() {
 
   return (
     <>
-      <header className="app-navigation flex items-center gap-3 bg-[#f5f4f1] px-4 pt-5 text-slate-900 md:hidden">
+      <div className="flex min-w-0 items-center gap-3 bg-[#f5f4f1] px-4 pt-5 text-slate-900 md:max-w-[15rem] md:shrink-0 md:gap-2 md:bg-white md:p-0">
         <button type="button" aria-label="Edit profile" aria-haspopup="dialog" disabled={!profile}
           className={`${iconButton} border-teal-100 bg-teal-50 text-teal-900 disabled:opacity-50`} onClick={openProfile}>
           {pathname === "/" && firstName
             ? <span aria-hidden="true" className="font-bold">{firstName.slice(0, 1).toUpperCase()}</span>
             : <MobileMenuIcon name="user" />}
         </button>
-        <p className="min-w-0 flex-1 truncate text-lg font-bold">{firstName ? `Hi, ${firstName}` : "Hi there"}</p>
+        <p className="min-w-0 flex-1 truncate text-lg font-bold md:text-sm">{firstName ? `Hi, ${firstName}` : "Hi there"}</p>
         <button type="button" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} aria-haspopup="dialog"
           className={`${iconButton} relative`} disabled={!userId} onClick={openNotifications}>
           <MobileMenuIcon name="bell" />
@@ -229,11 +225,11 @@ export default function MobileHeader() {
             </span>
           )}
         </button>
-      </header>
+      </div>
       <dialog ref={dialog} aria-labelledby="mobile-sheet-title"
         onCancel={(event) => { if (saving) event.preventDefault(); }}
-        className="mobile-sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-stone-200 bg-white px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-900 shadow-xl backdrop:bg-black/40 [color-scheme:light]">
-        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-stone-300" />
+        className="mobile-sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-stone-200 bg-white px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-slate-900 shadow-xl backdrop:bg-black/40 [color-scheme:light] md:inset-0 md:m-auto md:h-fit md:w-[min(90vw,30rem)] md:rounded-2xl md:p-6">
+        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-stone-300 md:hidden" />
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id="mobile-sheet-title" className="text-xl font-semibold">{panel === "profile" ? "Profile" : "Notifications"}</h2>
           <button type="button" aria-label="Close" className={iconButton} disabled={saving} onClick={() => dialog.current?.close()}>×</button>
