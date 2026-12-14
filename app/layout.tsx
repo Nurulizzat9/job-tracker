@@ -5,7 +5,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
 import JobtrackBrand from "./components/jobtrack-brand";
-import LogoutButton from "./components/logout-button";
 import NavLink from "./components/nav-link";
 import AccountControls from "./components/account-controls";
 import MobileNavigation from "./components/mobile-navigation";
@@ -53,7 +52,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <NavLink href="/documents" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
                   Documents
                 </NavLink>
-                <LogoutButton />
               </nav>
               <Suspense><AccountControls /></Suspense>
             </div>

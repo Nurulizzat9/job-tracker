@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import LogoutButton from "./logout-button";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
@@ -254,6 +255,11 @@ export default function AccountControls() {
               </button>
             </fieldset>
           </form>
+        )}
+        {panel === "profile" && (
+          <div className="mt-4 hidden rounded-xl border border-stone-200 md:block">
+            <LogoutButton variant="menu" />
+          </div>
         )}
         {panel === "notifications" && (
           noticeError ? <p role="alert" className="text-sm text-red-700">Could not load reminders.</p> :
