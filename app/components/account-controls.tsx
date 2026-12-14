@@ -7,7 +7,7 @@ import { createClient } from "../../lib/supabase/client";
 import { profileFields, readProfile, type Profile } from "../../lib/profile";
 import { isScreeningStage, type Screening } from "../../lib/screening";
 import { Field, inputClass } from "./application-form";
-import { MobileMenuIcon } from "./icons";
+import { MobileMenuIcon, SettingsIcon } from "./icons";
 import { usePipelineStages } from "./pipeline-stages";
 
 type Notice = { key: string; href: string; title: string; detail: string; date: string; time: string | null };
@@ -215,7 +215,7 @@ export default function AccountControls() {
             ? <span aria-hidden="true" className="font-bold">{firstName.slice(0, 1).toUpperCase()}</span>
             : <MobileMenuIcon name="user" />}
         </button>
-        <p className="min-w-0 flex-1 truncate text-lg font-bold md:text-sm">{firstName ? `Hi, ${firstName}` : "Hi there"}</p>
+        <p className="min-w-0 flex-1 truncate text-lg font-bold md:hidden">{firstName ? `Hi, ${firstName}` : "Hi there"}</p>
         <button type="button" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} aria-haspopup="dialog"
           className={`${iconButton} relative`} disabled={!userId} onClick={openNotifications}>
           <MobileMenuIcon name="bell" />
@@ -225,6 +225,10 @@ export default function AccountControls() {
             </span>
           )}
         </button>
+        <Link href="/settings" aria-label="Settings" title="Settings" aria-current={pathname === "/settings" ? "page" : undefined}
+          className={`${iconButton} max-md:hidden aria-[current=page]:border-teal-700 aria-[current=page]:bg-teal-50`}>
+          <SettingsIcon />
+        </Link>
       </div>
       <dialog ref={dialog} aria-labelledby="mobile-sheet-title"
         onCancel={(event) => { if (saving) event.preventDefault(); }}

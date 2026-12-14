@@ -6,7 +6,6 @@ import "./globals.css";
 import Link from "next/link";
 import JobtrackBrand from "./components/jobtrack-brand";
 import LogoutButton from "./components/logout-button";
-import { SettingsIcon } from "./components/icons";
 import NavLink from "./components/nav-link";
 import AccountControls from "./components/account-controls";
 import MobileNavigation from "./components/mobile-navigation";
@@ -53,9 +52,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </NavLink>
                 <NavLink href="/documents" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
                   Documents
-                </NavLink>
-                <NavLink href="/settings" aria-label="Settings" title="Settings" className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100">
-                  <SettingsIcon />
                 </NavLink>
                 <LogoutButton />
               </nav>
