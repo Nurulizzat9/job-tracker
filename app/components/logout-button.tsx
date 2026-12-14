@@ -10,6 +10,8 @@ export default function LogoutButton({ variant = "nav" }: { variant?: "nav" | "m
   const [error, setError] = useState("");
 
   async function logOut() {
+    if (busy || !window.confirm("Log out of Jobtrack?")) return;
+
     setBusy(true);
     setError("");
     try {
