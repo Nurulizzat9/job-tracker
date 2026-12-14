@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MobileMenuIcon } from "../components/icons";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "../../lib/supabase/client";
 
@@ -12,7 +13,7 @@ type Interview = {
   attendees: string | null; checklist: Task[]; outcome: string | null;
 };
 
-const card = "rounded-2xl border border-stone-200 bg-white p-4 md:p-6";
+const card = "rounded-2xl border border-stone-200 bg-white p-4 md:border-t-4 md:border-t-teal-700 md:p-5 md:shadow-sm";
 const button = "rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-stone-50";
 const primary = "rounded-xl bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60";
 const input = "mt-1.5 w-full min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-normal";
@@ -171,7 +172,12 @@ export default function InterviewsPage() {
             </div>
             <div className={`mt-3 items-start gap-4 md:mt-6 md:grid ${mobileView === "Upcoming" ? "grid" : "hidden"} lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`}>
               <section aria-labelledby="upcoming">
-                <h2 id="upcoming" className="sr-only md:not-sr-only md:mb-4 md:text-lg md:font-semibold">Upcoming</h2>
+                <div className="md:mb-4 md:flex md:items-center md:gap-3">
+                  <span className="hidden size-10 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+                    <MobileMenuIcon name="interviews" />
+                  </span>
+                  <h2 id="upcoming" className="sr-only md:not-sr-only md:text-lg md:font-semibold">Upcoming</h2>
+                </div>
                 {!upcoming.length && <p className={`${card} text-sm text-slate-600`}>
                   {applications.length ? "No upcoming interviews." : <>Add an <Link className="text-teal-800 underline" href="/applications/new">application</Link> to schedule an interview.</>}
                 </p>}
@@ -210,9 +216,9 @@ export default function InterviewsPage() {
                             </h3>
                             {job && <p className="text-sm text-slate-600">{job.title} · {job.company}</p>}
                           </div>
-                          <Link href={`/applications/${item.application_id}`} className={`hidden md:inline-flex ${button}`}>Open application</Link>
+                          <Link href={`/applications/${item.application_id}`} className={`hidden md:inline-flex md:border-teal-900/15 md:bg-teal-50 md:text-teal-900 hover:md:bg-teal-100 ${button}`}>Open application</Link>
                         </header>
-                        <div className="mt-4 grid gap-3 md:mt-5 md:grid-cols-2 md:gap-5">
+                        <div className="mt-4 grid gap-3 md:mt-5 md:grid-cols-2 md:gap-5 md:rounded-xl md:border md:border-teal-900/10 md:bg-teal-50/40 md:p-4">
                           <dl className="grid grid-cols-[4rem_minmax(0,1fr)] content-start gap-3 text-sm">
                             <dt className="text-slate-600">When</dt>
                             <dd>{shortDate.format(date)}, {item.starts_at.slice(0, 5)}{item.ends_at && ` to ${item.ends_at.slice(0, 5)}`} MYT</dd>
@@ -246,13 +252,18 @@ export default function InterviewsPage() {
               {first && (
                 <section aria-label="Interview calendar" className={`hidden md:block ${card}`}>
                   <header className="mb-4 flex items-center justify-between gap-2">
-                    <h2 className="font-semibold">{monthName.format(first)}</h2>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-800">
+                        <MobileMenuIcon name="interviews" />
+                      </span>
+                      <h2 className="text-lg font-semibold leading-tight">{monthName.format(first)}</h2>
+                    </div>
                     <div className="flex gap-1">
                       <button type="button" aria-label="Previous month" onClick={() => moveMonth(-1)} className={button}>‹</button>
                       <button type="button" aria-label="Next month" onClick={() => moveMonth(1)} className={button}>›</button>
                     </div>
                   </header>
-                  <div className="grid grid-cols-7 gap-1 text-center">
+                  <div className="grid grid-cols-7 gap-1 rounded-xl border border-teal-900/10 bg-teal-50/40 p-2 text-center">
                     {days.map((day) => <span key={day} className="py-2 text-xs font-semibold text-slate-600">{day}</span>)}
                     {calendar.map((date) => {
                       const key = dateKey(date);
@@ -273,17 +284,22 @@ export default function InterviewsPage() {
             </div>
 
             <section aria-labelledby="past-interviews" className={`mt-3 md:mt-6 md:block ${mobileView === "Past" ? "block" : "hidden"} ${card}`}>
-              <h2 id="past-interviews" className="text-lg font-semibold">Past interviews</h2>
+              <div className="flex items-center gap-3">
+                <span className="hidden size-10 place-items-center rounded-xl bg-teal-50 text-teal-800 md:grid">
+                  <MobileMenuIcon name="check" />
+                </span>
+                <h2 id="past-interviews" className="text-lg font-semibold">Past interviews</h2>
+              </div>
               {!past.length ? <p className="mt-3 text-sm text-slate-600">No past interviews yet.</p> : (
                 <div className="mt-4 overflow-x-auto rounded-xl border border-stone-200">
                   <table className="block w-full text-left text-sm md:table md:min-w-[35rem]">
-                    <thead className="sr-only bg-stone-50 text-xs uppercase text-slate-600 md:not-sr-only">
+                    <thead className="sr-only bg-teal-50 text-xs uppercase text-teal-900 md:not-sr-only">
                       <tr>{["Date", "Role", "Round", "Outcome"].map((label) => <th scope="col" key={label} className="px-4 py-3">{label}</th>)}</tr>
                     </thead>
                     <tbody className="block divide-y divide-stone-200 md:table-row-group">
                       {past.map((item) => {
                         const job = applicationById.get(item.application_id);
-                        return <tr key={item.id} className="grid grid-cols-2 items-center px-2 py-2 md:table-row md:p-0">
+                        return <tr key={item.id} className="grid grid-cols-2 items-center px-2 py-2 md:table-row md:p-0 md:hover:bg-teal-50/50">
                           <td className="px-2 py-1 text-slate-600 md:px-4 md:py-3"><time dateTime={item.interview_date}>{shortDate.format(fromKey(item.interview_date))}</time></td>
                           <th scope="row" className="row-start-1 px-2 py-1 font-medium md:px-4 md:py-3">
                             {job && <Link className="hover:underline" href={`/applications/${item.application_id}`}>{job.title}<span className="block font-normal text-slate-600">{job.company}</span></Link>}
